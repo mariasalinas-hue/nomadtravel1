@@ -1,11 +1,29 @@
 import { formatDate } from '@/lib/dateUtils';
 import { es } from 'date-fns/locale';
 
-// Plantilla de la Hoja (Univer) con la MISMA estructura de columnas que la Tabla:
-// Día | Fecha completa | Ciudad | País | Actividad | Hotel | Vuelo | Traslado 1 |
-// Traslado 2 | Tour | Tren | Crucero | Otros | Total.
-// Las columnas de servicio son importes; Total (col N) = suma de F:M por fila; y una
-// fila de TOTAL al final suma cada columna. Se siembra con los días reales del viaje.
+// Columna (0-indexed) → tipo de servicio (y slot para traslados).
+export const SHEET_COL_MAP = {
+  5: { type: 'hotel' },
+  6: { type: 'vuelo' },
+  7: { type: 'traslado', slot: 0 },
+  8: { type: 'traslado', slot: 1 },
+  9: { type: 'tour' },
+  10: { type: 'tren' },
+  11: { type: 'crucero' },
+  12: { type: 'otro' },
+};
+
+// Servicio ligado a una celda (día + tipo [+ slot]).
+export function linkedService(day, type, slot) {
+  const list = (day?.services || []).filter(s => s && s.id && s.type === type)
+    .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+  if (slot === undefined) return list[0] || null;
+  return list[slot] || null;
+}
+
+// Plantilla de la Hoja (Univer) con la misma estructura que la Tabla. Las columnas de
+// servicio muestran el bruto del servicio ligado; Total por día = SUM(F:M); fila TOTAL
+// al final. Se siembra con los días (con sus servicios) del viaje.
 export function buildQuoteSheetTemplate(quote, days = []) {
   const header = ['Día', 'Fecha completa', 'Ciudad', 'País', 'Actividad', 'Hotel', 'Vuelo', 'Traslado 1', 'Traslado 2', 'Tour', 'Tren', 'Crucero', 'Otros', 'Total'];
   const cellData = { 0: {} };
@@ -13,22 +31,28 @@ export function buildQuoteSheetTemplate(quote, days = []) {
 
   const rows = Math.max(days.length, 1);
   for (let i = 0; i < rows; i++) {
-    const r = i + 1;          // fila (0-indexed)
-    const excelRow = r + 1;   // fila en la hoja (1-indexed; la 1 es el encabezado)
+    const r = i + 1;
+    const excelRow = r + 1;
     const d = days[i];
-    cellData[r] = {
+    const row = {
       0: { v: i + 1 },
       1: { v: d?.date ? formatDate(d.date, "EEEE d MMMM yyyy", { locale: es }) : '' },
       2: { v: d?.city || '' },
       3: { v: d?.country || '' },
       4: { v: d?.activity || '' },
-      13: { f: `=SUM(F${excelRow}:M${excelRow})` }, // Total por día
+      13: { f: `=SUM(F${excelRow}:M${excelRow})` },
     };
+    // Pre-llenar columnas de servicio con el bruto del servicio ligado.
+    Object.entries(SHEET_COL_MAP).forEach(([col, { type, slot }]) => {
+      const svc = d ? linkedService(d, type, slot) : null;
+      const gross = Number(svc?.gross) || 0;
+      if (gross) row[Number(col)] = { v: gross };
+    });
+    cellData[r] = row;
   }
 
-  // Fila de totales (suma por columna).
   const totalRow = rows + 1;
-  const first = 2, last = rows + 1; // filas de datos en la hoja
+  const first = 2, last = rows + 1;
   const totals = {};
   ['F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N'].forEach((col, idx) => {
     totals[5 + idx] = { f: `=SUM(${col}${first}:${col}${last})`, s: 'tot' };
