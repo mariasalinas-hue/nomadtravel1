@@ -4,15 +4,15 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { DragDropContext } from '@hello-pangea/dnd';
-import { ArrowLeft, Loader2, Plus, Check, Calendar, Columns3, Rows3, ChevronRight, PanelRight, Share2, Layers, Table2 } from 'lucide-react';
+import { ArrowLeft, Loader2, Plus, Check, Calendar, Columns3, Rows3, Share2, Layers, Table2, BarChart3 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import {
-  rulesFor, totals, hotelCover, hotelStays, grossFromNet, commissionOf,
+  rulesFor, hotelCover, hotelStays, grossFromNet, commissionOf,
   daysBetween, dateForIndex, resolveOptions,
 } from '@/lib/quoteEngine';
 import DayColumn from '@/components/quoteday/DayColumn';
-import QuoteSidebar from '@/components/quoteday/QuoteSidebar';
+import QuoteStats from '@/components/quoteday/QuoteStats';
 import QuoteCalendarView from '@/components/quoteday/QuoteCalendarView';
 import QuoteServicesView from '@/components/quoteday/QuoteServicesView';
 import QuoteTable from '@/components/quoteday/QuoteTable';
@@ -100,7 +100,6 @@ export default function QuoteEditor({ quoteId: quoteIdProp, embedded = false }) 
     try { const l = localStorage.getItem('quoteLayout'); return ['table', 'horizontal', 'vertical'].includes(l) ? l : 'table'; } catch { return 'table'; }
   });
   const setLayoutPersist = (l) => { setLayout(l); try { localStorage.setItem('quoteLayout', l); } catch { /* ignore */ } };
-  const [sidebarOpen, setSidebarOpen] = useState(true);
   const scrollRef = useRef(null);
   // El scroll vertical de la rueda mueve las columnas de lado (solo horizontal).
   useEffect(() => {
@@ -358,7 +357,6 @@ export default function QuoteEditor({ quoteId: quoteIdProp, embedded = false }) 
   const calcDays = useMemo(() => (days ? resolveOptions(days) : []), [days]);
   const cover = useMemo(() => hotelCover(calcDays), [calcDays]);
   const stays = useMemo(() => hotelStays(calcDays), [calcDays]);
-  const t = useMemo(() => totals(calcDays), [calcDays]);
   const goToDay = (i) => document.getElementById(`qd-${i}`)?.scrollIntoView({ block: 'center', inline: 'start', behavior: 'smooth' });
   const [shareOpen, setShareOpen] = useState(false);
 
@@ -409,6 +407,7 @@ export default function QuoteEditor({ quoteId: quoteIdProp, embedded = false }) 
           <ViewBtn active={view === 'edit'} onClick={() => setView('edit')}><Columns3 className="w-3.5 h-3.5" /> Editar</ViewBtn>
           <ViewBtn active={view === 'services'} onClick={() => setView('services')}><Layers className="w-3.5 h-3.5" /> Servicios</ViewBtn>
           <ViewBtn active={view === 'calendar'} onClick={() => setView('calendar')}><Calendar className="w-3.5 h-3.5" /> Calendario</ViewBtn>
+          <ViewBtn active={view === 'stats'} onClick={() => setView('stats')}><BarChart3 className="w-3.5 h-3.5" /> Estadísticas</ViewBtn>
         </div>
 
         {/* Orientación del planner (solo en Editar) */}
@@ -428,11 +427,6 @@ export default function QuoteEditor({ quoteId: quoteIdProp, embedded = false }) 
         <span className="text-xs text-stone-400 pb-1.5 flex items-center gap-1 self-center">
           {pending > 0 ? <><Loader2 className="w-3 h-3 animate-spin" /> Guardando…</> : <><Check className="w-3 h-3 text-emerald-500" /> Guardado</>}
         </span>
-        {!sidebarOpen && (
-          <button onClick={() => setSidebarOpen(true)} title="Mostrar resumen" className="self-center p-1.5 rounded-lg border border-stone-200 text-stone-500 hover:text-stone-800">
-            <PanelRight className="w-4 h-4" />
-          </button>
-        )}
       </div>
 
       <div className="flex">
@@ -450,6 +444,8 @@ export default function QuoteEditor({ quoteId: quoteIdProp, embedded = false }) 
           )}
           {view === 'calendar' ? (
             <QuoteCalendarView days={calcDays} onPickDay={(i) => { setView('edit'); setTimeout(() => goToDay(i), 60); }} />
+          ) : view === 'stats' ? (
+            <QuoteStats quote={quote} days={calcDays} />
           ) : view === 'services' ? (
             <QuoteServicesView days={days} onOpenService={(s) => setEditingId(s.id)} />
           ) : (
@@ -536,17 +532,6 @@ export default function QuoteEditor({ quoteId: quoteIdProp, embedded = false }) 
           )}
         </div>
 
-        {/* Panel lateral (abatible) */}
-        {sidebarOpen && (
-          <aside className={`w-[300px] flex-shrink-0 self-start overflow-auto border-l border-stone-200 bg-white px-5 py-6 hidden lg:block ${embedded ? 'rounded-2xl border' : 'sticky top-[57px] h-[calc(100vh-57px)]'}`}>
-            <div className="flex justify-end mb-1">
-              <button onClick={() => setSidebarOpen(false)} title="Ocultar resumen" className="p-1 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100">
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-            <QuoteSidebar totals={t} pax={pax} />
-          </aside>
-        )}
       </div>
 
       <ShareQuoteDialog
