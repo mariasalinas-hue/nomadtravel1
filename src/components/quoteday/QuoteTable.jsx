@@ -1,23 +1,26 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { formatDate } from '@/lib/dateUtils';
 import { es } from 'date-fns/locale';
 import { money } from '@/lib/quoteEngine';
-import { Plus, MoreVertical, Copy, Trash2, Moon, ArrowUp, ArrowDown } from 'lucide-react';
+import { Plus, MoreVertical, Copy, Trash2, Moon, ArrowUp, ArrowDown, X } from 'lucide-react';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import CityPicker from '@/components/quote/CityPicker';
 import CountryPicker from '@/components/quote/CountryPicker';
 import { TYPE_UI } from './ServiceCard';
 
-// Columnas de servicio (Traslado 1 y 2 son dos slots del mismo tipo 'traslado').
-const SVC_COLS = [
+// Columnas esenciales (siempre visibles) y opcionales (se agregan por viaje).
+const ESSENTIAL = [
   { key: 'hotel', label: 'Hotel', type: 'hotel' },
   { key: 'vuelo', label: 'Vuelo', type: 'vuelo' },
   { key: 'tr1', label: 'Traslado 1', type: 'traslado', slot: 0 },
   { key: 'tr2', label: 'Traslado 2', type: 'traslado', slot: 1 },
   { key: 'tour', label: 'Tour', type: 'tour' },
-  { key: 'tren', label: 'Tren', type: 'tren' },
-  { key: 'crucero', label: 'Crucero', type: 'crucero' },
-  { key: 'otro', label: 'Otros', type: 'otro' },
+];
+const OPTIONAL = [
+  { key: 'dmc', label: 'Operador/DMC', type: 'dmc', optional: true },
+  { key: 'tren', label: 'Tren', type: 'tren', optional: true },
+  { key: 'crucero', label: 'Crucero', type: 'crucero', optional: true },
+  { key: 'otro', label: 'Otros', type: 'otro', optional: true },
 ];
 
 function cellServices(day, col) {
@@ -33,9 +36,32 @@ export default function QuoteTable({
   onOpenService, onAddService, onCity, onCountry, onActivity,
   onToggleFree, onDuplicateDay, onDeleteDay, onMoveDay, addDayAtEnd,
 }) {
+  // Tipos que ya tienen datos en algún día → su columna aparece sola.
+  const dataTypes = useMemo(() => {
+    const set = new Set();
+    days.forEach(d => (d.services || []).forEach(s => s && set.add(s.type)));
+    return set;
+  }, [days]);
+
+  // Columnas opcionales agregadas a mano (preferencia por cotización).
+  const storeKey = `quoteCols:${quote.id}`;
+  const [added, setAdded] = useState(() => {
+    try { return new Set(JSON.parse(localStorage.getItem(storeKey) || '[]')); } catch { return new Set(); }
+  });
+  const saveAdded = (set) => {
+    setAdded(new Set(set));
+    try { localStorage.setItem(storeKey, JSON.stringify([...set])); } catch { /* noop */ }
+  };
+  const addColumn = (key) => { const s = new Set(added); s.add(key); saveAdded(s); };
+  const removeColumn = (key) => { const s = new Set(added); s.delete(key); saveAdded(s); };
+
+  const visibleOptional = OPTIONAL.filter(c => added.has(c.key) || dataTypes.has(c.type));
+  const hiddenOptional = OPTIONAL.filter(c => !added.has(c.key) && !dataTypes.has(c.type));
+  const cols = [...ESSENTIAL, ...visibleOptional];
+
   return (
     <div>
-      {/* Rango del viaje: genera las filas por día automáticamente */}
+      {/* Rango del viaje + agregar columna */}
       <div className="flex flex-wrap items-end gap-4 mb-4">
         <Field label="Salida" className="w-40">
           <input type="date" defaultValue={quote.start_date || ''} onChange={(e) => onTripField('start_date', e.target.value)}
@@ -49,7 +75,28 @@ export default function QuoteTable({
           <input type="number" min={1} defaultValue={quote.pax || 1} onBlur={(e) => onTripField('pax', Number(e.target.value) || 1)}
             className="w-full h-9 rounded-lg border border-stone-200 px-2 text-sm" />
         </Field>
-        <p className="text-xs text-stone-400 pb-2">Las fechas por día se generan solas del rango.</p>
+        <p className="text-xs text-stone-400 pb-2 flex-1 min-w-[160px]">Las fechas por día se generan solas del rango.</p>
+        {hiddenOptional.length > 0 && (
+          <Popover>
+            <PopoverTrigger asChild>
+              <button className="h-9 inline-flex items-center gap-1.5 text-xs text-stone-600 px-3 rounded-lg border border-dashed border-stone-300 hover:border-stone-400">
+                <Plus className="w-3.5 h-3.5" /> Columna
+              </button>
+            </PopoverTrigger>
+            <PopoverContent className="p-1.5 w-48" align="end">
+              {hiddenOptional.map(c => {
+                const ui = TYPE_UI[c.type] || TYPE_UI.otro;
+                return (
+                  <button key={c.key} onClick={() => addColumn(c.key)}
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm text-stone-700 hover:bg-stone-100 text-left">
+                    <span className={`w-7 h-7 rounded-lg flex items-center justify-center ${ui.chip}`}><ui.Icon className="w-3.5 h-3.5" /></span>
+                    {c.label}
+                  </button>
+                );
+              })}
+            </PopoverContent>
+          </Popover>
+        )}
       </div>
 
       <div className="overflow-x-auto border border-stone-200 rounded-2xl">
@@ -61,7 +108,18 @@ export default function QuoteTable({
               <Th className="min-w-[130px]">Ciudad</Th>
               <Th className="min-w-[120px]">País</Th>
               <Th className="min-w-[150px]">Actividad</Th>
-              {SVC_COLS.map(c => <Th key={c.key} className="min-w-[130px]">{c.label}</Th>)}
+              {cols.map(c => (
+                <Th key={c.key} className="min-w-[130px]">
+                  <div className="flex items-center gap-1">
+                    <span>{c.label}</span>
+                    {c.optional && !dataTypes.has(c.type) && (
+                      <button onClick={() => removeColumn(c.key)} title="Quitar columna" className="text-stone-300 hover:text-stone-600">
+                        <X className="w-3 h-3" />
+                      </button>
+                    )}
+                  </div>
+                </Th>
+              ))}
               <Th className="w-10" />
             </tr>
           </thead>
@@ -79,7 +137,7 @@ export default function QuoteTable({
                   <input defaultValue={d.activity || ''} onBlur={(e) => onActivity(d.id, e.target.value)} placeholder="Actividad del día…"
                     className="w-full bg-transparent text-sm text-stone-700 placeholder:text-stone-300 outline-none" />
                 </Td>
-                {SVC_COLS.map(col => (
+                {cols.map(col => (
                   <Td key={col.key}>
                     <ServiceCell services={cellServices(d, col)} onOpen={onOpenService} onAdd={() => onAddService(d.id, col.type)} />
                   </Td>
