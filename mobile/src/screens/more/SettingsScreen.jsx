@@ -1,4 +1,5 @@
 import React from 'react';
+import { FEATURES, READ_ONLY } from '@m/lib/mode';
 import { useClerk } from '@clerk/clerk-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -53,12 +54,12 @@ export default function SettingsScreen() {
         <p className="text-[12px] text-ink-3 mt-2 px-1">Tu % y metas solo los puede cambiar administración desde el CRM.</p>
       </Section>
 
-      <NotificationsSection />
+      {FEATURES.push && <NotificationsSection />}
 
       <Section title="App">
         <List>
           <Row icon={Info} iconTone="stone" title="Versión" right={<span className="text-[13px] text-ink-2">{__NOMAD_APP_VERSION__} · {platform()}</span>} chevron={false} />
-          <Row icon={Database} iconTone={isDemo ? 'gold' : 'green'} title="Datos" right={<span className="text-[13px] text-ink-2">{isDemo ? 'Demo (ficticios)' : 'Ambiente conectado'}</span>} chevron={false} />
+          <Row icon={Database} iconTone={isDemo ? 'gold' : 'green'} title="Datos" right={<span className="text-[13px] text-ink-2">{isDemo ? 'Demo (ficticios)' : READ_ONLY ? 'CRM real · solo lectura' : 'CRM real'}</span>} chevron={false} />
           <Row icon={ShieldCheck} iconTone="stone" title="Privacidad" subtitle="Las contraseñas de proveedores no se guardan en el dispositivo" chevron={false} />
           {isDemo ? <Row icon={RotateCcw} iconTone="gold" title="Restablecer datos de demo" onClick={resetDemo} /> : null}
         </List>

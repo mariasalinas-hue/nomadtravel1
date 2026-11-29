@@ -4,6 +4,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@clerk/clerk-react';
 import { DEMO_AGENT } from '@m/data/seed';
+import { FEATURES } from '@m/lib/mode';
 
 const IS_DEMO = __NOMAD_DATA_MODE__ === 'mock';
 const ENDPOINT = `${(import.meta.env.VITE_SUPABASE_URL || '').replace(/\/$/, '')}/functions/v1/team-events`;
@@ -121,7 +122,7 @@ function useCall() {
 
 export function useTeamEvents() {
   const call = useCall();
-  return useQuery({ queryKey: ['teamEvents'], queryFn: async () => (await call({ action: 'list' })).events || [], staleTime: 30_000 });
+  return useQuery({ queryKey: ['teamEvents'], queryFn: async () => (await call({ action: 'list' })).events || [], staleTime: 30_000, enabled: FEATURES.teamEvents });
 }
 
 export function useTeamAgents(enabled = true) {

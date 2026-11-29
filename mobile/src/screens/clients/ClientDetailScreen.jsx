@@ -1,4 +1,5 @@
 import React from 'react';
+import { Writable } from '@m/lib/mode';
 import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Phone, MessageCircle, Mail, Pencil, Plane, PlaneTakeoff, FileText, Heart, Users, Plus, StickyNote } from 'lucide-react';
@@ -50,7 +51,7 @@ export default function ClientDetailScreen() {
   const lifetime = mySold.reduce((s, t) => s + (t.total_price || 0), 0);
 
   return (
-    <Screen title={name} back="/clientes" actions={<IconButton icon={Pencil} label="Editar" to={`/clientes/${id}/editar`} />}>
+    <Screen title={name} back="/clientes" actions={<Writable><IconButton icon={Pencil} label="Editar" to={`/clientes/${id}/editar`} /></Writable>}>
       <div className="flex flex-col items-center text-center pt-2">
         <Avatar name={name} size={72} />
         <h2 className="mt-3 text-[22px] font-bold tracking-tight">{name}</h2>
@@ -79,7 +80,7 @@ export default function ClientDetailScreen() {
         <Card className="p-4"><div className="text-[12px] text-ink-2">Ventas históricas</div><div className="text-[22px] font-bold num">{money(lifetime)}</div></Card>
       </div>
 
-      <Section title="Historial de viajes" action={<Button size="sm" variant="ghost" to={`/viajes/proceso/nuevo?cliente=${id}`}><Plus className="w-4 h-4" /> Cotización</Button>}>
+      <Section title="Historial de viajes" action={<Writable><Button size="sm" variant="ghost" to={`/viajes/proceso/nuevo?cliente=${id}`}><Plus className="w-4 h-4" /> Cotización</Button></Writable>}>
         {mySold.length + myTrips.length === 0 ? (
           <Card className="p-4 text-sm text-ink-2">Sin viajes registrados.</Card>
         ) : (

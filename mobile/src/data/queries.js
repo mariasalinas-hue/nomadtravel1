@@ -75,6 +75,18 @@ export function useMySoldTrips() {
   });
 }
 
+// Filtro IN partido en bloques: una agente con cientos de viajes generaría una URL demasiado
+// larga para el servidor (cada id ocupa ~37 caracteres). 100 ids por consulta ≈ 4 KB.
+const CHUNK = 100;
+async function filterInChunks(entity, column, ids) {
+  if (!ids.length) return [];
+  const out = [];
+  for (let i = 0; i < ids.length; i += CHUNK) {
+    out.push(...(await entity.filter({ [column]: ids.slice(i, i + CHUNK) })));
+  }
+  return out;
+}
+
 // Hijos (servicios/pagos) de MIS viajes vendidos, filtrados en el servidor.
 function useChildrenOfMyTrips(key, entity) {
   const { agent } = useAgent();
@@ -82,7 +94,7 @@ function useChildrenOfMyTrips(key, entity) {
   const ids = useMemo(() => soldTrips.map((t) => t.id).sort(), [soldTrips]);
   return useQuery({
     queryKey: [key, agent?.email, ids.join(',')],
-    queryFn: () => (ids.length ? entity.filter({ sold_trip_id: ids }) : []),
+    queryFn: () => filterInChunks(entity, 'sold_trip_id', ids),
     enabled: !!agent?.email && isSuccess,
     staleTime: STALE,
   });

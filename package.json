@@ -20,7 +20,8 @@
     "mobile:ios:open": "cd mobile && npx cap open ios",
     "mobile:lint": "cd mobile && eslint .",
     "mobile:build:artifact": "vite build --config mobile/vite.config.js --mode artifact",
-    "mobile:staging": "node mobile/scripts/staging/staging.mjs"
+    "mobile:staging": "node mobile/scripts/staging/staging.mjs",
+    "mobile:check-readonly": "VITE_SUPABASE_URL=https://fakeproject.supabase.co VITE_SUPABASE_ANON_KEY=fake vite build --config mobile/vite.config.js --mode readonly-test && node mobile/scripts/readonly-check.mjs"
   },
   "dependencies": {
     "@base44/sdk": "^0.8.3",

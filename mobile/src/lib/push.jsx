@@ -8,6 +8,7 @@
 //
 // Solo funciona en la app instalada (Capacitor iOS) y con datos conectados. En la vista
 // previa web / modo demo se muestra el diseño pero no se registra nada.
+import { FEATURES, READ_ONLY } from '@m/lib/mode';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@clerk/clerk-react';
@@ -172,5 +173,5 @@ export function usePush() {
 }
 
 function canUsePush() {
-  return isNative() && __NOMAD_DATA_MODE__ !== 'mock' && !!import.meta.env.VITE_SUPABASE_URL;
+  return FEATURES.push && !READ_ONLY && isNative() && __NOMAD_DATA_MODE__ !== 'mock' && !!import.meta.env.VITE_SUPABASE_URL;
 }

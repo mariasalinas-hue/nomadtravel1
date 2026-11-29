@@ -19,9 +19,14 @@ function MissingConfig() {
 
 initNativeShell();
 
+// Solo en el build de prueba "readonly-test": expone el cliente para verificar el candado.
+if (__NOMAD_TEST_HOOKS__) {
+  import('@/api/supabaseClient').then((m) => { window.__nomadTest = m; });
+}
+
 const root = ReactDOM.createRoot(document.getElementById('root'));
 
-if (DATA_MODE !== 'mock' && !PUBLISHABLE_KEY) {
+if (DATA_MODE !== 'mock' && !PUBLISHABLE_KEY && !__NOMAD_TEST_HOOKS__) {
   root.render(<MissingConfig />);
 } else {
   root.render(

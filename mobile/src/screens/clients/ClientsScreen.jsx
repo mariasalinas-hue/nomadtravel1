@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { Writable } from '@m/lib/mode';
 import { useMatch } from 'react-router-dom';
 import { UserPlus, Users } from 'lucide-react';
 import SplitView from '@m/components/SplitView';
@@ -29,12 +30,12 @@ export default function ClientsScreen() {
   }, [clients, q]);
 
   const list = (
-    <Screen title="Clientes" subtitle={`${clients.length} clientes`} actions={<IconButton icon={UserPlus} label="Nuevo cliente" to="/clientes/nuevo" />}>
+    <Screen title="Clientes" subtitle={`${clients.length} clientes`} actions={<Writable><IconButton icon={UserPlus} label="Nuevo cliente" to="/clientes/nuevo" /></Writable>}>
       <div className="pb-3">
         <SearchBar value={q} onChange={setQ} placeholder="Nombre, correo, teléfono o acompañante" />
       </div>
       {error ? <ErrorState error={error} onRetry={refetch} /> : isLoading ? <ListSkeleton rows={8} /> : filtered.length === 0 ? (
-        <Empty icon={Users} title={q ? 'Sin resultados' : 'Aún no tienes clientes'} text={q ? 'Prueba con otro nombre.' : 'Crea tu primer cliente.'} action={<Button to="/clientes/nuevo"><UserPlus className="w-4 h-4" /> Nuevo cliente</Button>} />
+        <Empty icon={Users} title={q ? 'Sin resultados' : 'Aún no tienes clientes'} text={q ? 'Prueba con otro nombre.' : 'Crea tu primer cliente.'} action={<Writable><Button to="/clientes/nuevo"><UserPlus className="w-4 h-4" /> Nuevo cliente</Button></Writable>} />
       ) : (
         <List>
           {filtered.map((c) => (

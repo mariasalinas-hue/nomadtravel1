@@ -4,6 +4,7 @@
 //   • Vencimientos del plan de pagos del cliente (client_payment_plan.due_date)
 //   • Recordatorios de viaje pendientes (trip_reminders)
 // Fechas de cancelación: hoy no existen en el CRM (ver propuesta en AUDITORIA).
+import { READ_ONLY, Writable } from '@m/lib/mode';
 import React, { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -84,7 +85,7 @@ export default function TasksScreen() {
   const TONE = { tarea: 'nomad', proveedor: 'gold', cliente: 'violet', recordatorio: 'sky' };
 
   const renderItem = (i) => {
-    const toggle = i.kind === 'tarea' ? () => toggleTask.mutate(i.raw) : i.kind === 'recordatorio' ? () => toggleReminder.mutate(i.raw) : null;
+    const toggle = READ_ONLY ? null : i.kind === 'tarea' ? () => toggleTask.mutate(i.raw) : i.kind === 'recordatorio' ? () => toggleReminder.mutate(i.raw) : null;
     return (
       <div key={i.id} className="flex items-center">
         {toggle ? (
@@ -113,7 +114,7 @@ export default function TasksScreen() {
   };
 
   return (
-    <Screen title="Tareas y recordatorios" back="/mas" actions={<Button size="sm" onClick={() => setNewOpen(true)}><Plus className="w-4 h-4" /> Tarea</Button>}>
+    <Screen title="Tareas y recordatorios" back="/mas" actions={<Writable><Button size="sm" onClick={() => setNewOpen(true)}><Plus className="w-4 h-4" /> Tarea</Button></Writable>}>
       <Chips value={filter} onChange={setFilter} options={[{ value: 'pendientes', label: 'Pendientes' }, { value: 'pagos', label: 'Pagos' }, { value: 'tareas', label: 'Mis tareas' }, { value: 'hechas', label: 'Completadas' }, { value: 'todo', label: 'Todo' }]} />
       {tasksQ.isLoading ? <Skeleton className="h-40 mt-4" /> : null}
       {overdue.length ? (

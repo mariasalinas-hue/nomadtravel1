@@ -10,7 +10,11 @@ Complementan el `CLAUDE.md` de la raíz (arquitectura del CRM).
 - **No editar archivos de `src/`** desde esta rama. Si la app necesita un cambio en el CRM, proponerlo como PR separado y pedir autorización.
   Excepciones permitidas: agregar scripts/dependencias en `package.json` y la sección "Nomad App" del `CLAUDE.md` raíz.
 - **No modificar Supabase** (tablas, columnas, funciones, políticas, buckets) ni la configuración de Clerk sin autorización explícita de la dueña del proyecto.
-- **Nunca** probar contra datos reales de producción. Usar el modo demo (`VITE_MOBILE_DATA=mock`) o el ambiente de staging.
+- **Decisión (dueña del proyecto): NO hay staging.** La app se conecta al mismo Supabase y Clerk del CRM.
+  Con datos reales la app es **solo lectura por defecto** (`mobile/src/data/readOnlySupabase.js`); solo
+  `VITE_MOBILE_READONLY=false` habilita escrituras (fase 2, con autorización). Ver `docs/CONEXION-CRM.md`.
+- **Nunca** correr pruebas automatizadas que escriban en producción. Para verificar el candado: `npm run mobile:check-readonly`
+  (usa una URL falsa interceptada, nunca la base real).
 - **Nunca** poner `SUPABASE_SERVICE_ROLE_KEY` ni secretos en la app (todo lo `VITE_*` termina en el bundle).
 - No publicar, desplegar, crear cuentas ni generar gastos sin autorización.
 - Mantener las reglas de negocio del CRM: mismos campos, mismos cálculos, mismos estatus. No eliminar campos obligatorios.

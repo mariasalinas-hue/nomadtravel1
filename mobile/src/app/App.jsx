@@ -5,6 +5,7 @@ import { useUser } from '@clerk/clerk-react';
 import { Toaster } from 'sonner';
 import { useEnsureAgentProfile } from '@/hooks/useEnsureAgentProfile';
 import { PushProvider } from '@m/lib/push';
+import { READ_ONLY, FEATURES, WriteGate } from '@m/lib/mode';
 import ErrorBoundary from '@/components/ui/ErrorBoundary';
 import AppShell from '@m/app/AppShell';
 import LoginScreen from '@m/screens/LoginScreen';
@@ -50,10 +51,17 @@ function Loading() {
   );
 }
 
+// Misma auto-alta de agente que el CRM (crea su ficha en "users" si no existe).
+// En solo lectura NO se ejecuta: es una escritura.
+function EnsureAgentProfile() {
+  useEnsureAgentProfile();
+  return null;
+}
+
 function AuthedApp() {
-  useEnsureAgentProfile(); // misma auto-alta de agente que el CRM
   return (
     <PushProvider>
+    {!READ_ONLY && <EnsureAgentProfile />}
     <Suspense fallback={<Loading />}>
       <Routes>
         <Route element={<AppShell />}>
@@ -62,17 +70,17 @@ function AuthedApp() {
           <Route path="clientes" element={<ClientsScreen />}>
             <Route path=":id" element={<ClientDetailScreen />} />
           </Route>
-          <Route path="clientes/nuevo" element={<ClientFormScreen />} />
-          <Route path="clientes/:id/editar" element={<ClientFormScreen />} />
+          <Route path="clientes/nuevo" element={<WriteGate><ClientFormScreen /></WriteGate>} />
+          <Route path="clientes/:id/editar" element={<WriteGate><ClientFormScreen /></WriteGate>} />
 
           <Route path="viajes" element={<TripsScreen />}>
             <Route path="proceso/:id" element={<TripDetailScreen />} />
             <Route path="vendidos/:id" element={<SoldTripDetailScreen />} />
           </Route>
-          <Route path="viajes/proceso/nuevo" element={<TripFormScreen />} />
-          <Route path="viajes/proceso/:id/editar" element={<TripFormScreen />} />
+          <Route path="viajes/proceso/nuevo" element={<WriteGate><TripFormScreen /></WriteGate>} />
+          <Route path="viajes/proceso/:id/editar" element={<WriteGate><TripFormScreen /></WriteGate>} />
 
-          <Route path="reserva/nueva" element={<NewReservationScreen />} />
+          <Route path="reserva/nueva" element={<WriteGate><NewReservationScreen /></WriteGate>} />
           <Route path="agenda" element={<AgendaScreen />} />
           <Route path="ask" element={<AskScreen />} />
 
@@ -84,7 +92,7 @@ function AuthedApp() {
           </Route>
           <Route path="mas/credenciales" element={<CredentialsScreen />} />
           <Route path="mas/tareas" element={<TasksScreen />} />
-          <Route path="mas/eventos" element={<EventsScreen />} />
+          {FEATURES.teamEvents && <Route path="mas/eventos" element={<EventsScreen />} />}
           <Route path="mas/ajustes" element={<SettingsScreen />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

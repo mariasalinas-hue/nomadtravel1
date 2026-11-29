@@ -1,4 +1,5 @@
 // Detalle de viaje en proceso: datos, cliente, etapa y seguimiento.
+import { READ_ONLY, Writable } from '@m/lib/mode';
 import React, { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -63,7 +64,7 @@ export default function TripDetailScreen() {
   const next = idx >= 0 && idx < STAGE_ORDER.length - 1 ? STAGE_ORDER[idx + 1] : null;
 
   return (
-    <Screen title={trip.trip_name || trip.destination || 'Cotización'} back="/viajes" actions={<IconButton icon={Pencil} label="Editar" to={`/viajes/proceso/${trip.id}/editar`} />}>
+    <Screen title={trip.trip_name || trip.destination || 'Cotización'} back="/viajes" actions={<Writable><IconButton icon={Pencil} label="Editar" to={`/viajes/proceso/${trip.id}/editar`} /></Writable>}>
       <Card className="p-4">
         <div className="flex items-center gap-2 text-[12px] font-semibold" style={{ color: st.color }}>
           <span className="w-2 h-2 rounded-full" style={{ background: st.color }} /> {st.label}
@@ -92,6 +93,7 @@ export default function TripDetailScreen() {
             {STAGE_ORDER.filter((k) => k !== 'vendido').map((k) => <span key={k} className={cn(k === trip.stage && 'text-nomad font-semibold')}>{stageOf(k).label}</span>)}
           </div>
 
+          {!READ_ONLY && (<>
           <div className="grid grid-cols-2 gap-2 mt-4">
             {STAGES.filter((s) => !['vendido', 'perdido', trip.stage].includes(s.key)).map((s) => (
               <Button key={s.key} variant={s.key === next ? 'secondary' : 'outline'} loading={busy === s.key} onClick={() => moveTo(s.key)}>
@@ -106,6 +108,7 @@ export default function TripDetailScreen() {
             <CheckCircle2 className="w-5 h-5" /> ¡Se vendió! Pasar a Vendidos
           </Button>
           <p className="text-[12px] text-ink-3 mt-2 px-1">Se crea el viaje vendido (igual que en el CRM) para capturar sus reservaciones.</p>
+          </>)}
         </Section>
       )}
 

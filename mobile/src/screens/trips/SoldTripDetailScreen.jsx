@@ -2,6 +2,7 @@
 //   useTripData     → mismas consultas y "aplanado" de metadata
 //   useTripMetrics  → mismos totales, saldo y alertas de pago
 //   useTripMutations→ mismas escrituras + recálculo de totales (soldTripRecalculations)
+import { READ_ONLY, Writable } from '@m/lib/mode';
 import React, { useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -108,9 +109,11 @@ export default function SoldTripDetailScreen() {
         </Card>
       ) : null}
 
-      <Button block size="lg" className="mt-4" onClick={() => navigate(`/reserva/nueva?viaje=${soldTrip.id}`)}>
-        <Plus className="w-5 h-5" /> Agregar reservación
-      </Button>
+      <Writable>
+        <Button block size="lg" className="mt-4" onClick={() => navigate(`/reserva/nueva?viaje=${soldTrip.id}`)}>
+          <Plus className="w-5 h-5" /> Agregar reservación
+        </Button>
+      </Writable>
 
       <div className="flex gap-1 mt-5 overflow-x-auto no-scrollbar -mx-4 px-4">
         {[
@@ -196,7 +199,7 @@ export default function SoldTripDetailScreen() {
                 <h3 className="text-[13px] font-semibold text-ink-2 mb-2 px-1">{TIMELINE_REMINDERS[period]?.label}</h3>
                 <List>
                   {items.map((r) => (
-                    <button key={r.id} onClick={() => toggleReminder(r)} className="w-full flex items-center gap-3 px-4 py-3 text-left active:bg-nomad-50">
+                    <button key={r.id} disabled={READ_ONLY} onClick={() => toggleReminder(r)} className="w-full flex items-center gap-3 px-4 py-3 text-left active:bg-nomad-50">
                       <span className={cn('w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0', r.completed ? 'bg-nomad border-nomad text-white' : 'border-line')}>{r.completed ? <Check className="w-4 h-4" /> : null}</span>
                       <span className={cn('text-[14px]', r.completed && 'line-through text-ink-3')}>{r.task}</span>
                     </button>
@@ -282,7 +285,7 @@ function ServiceSheet({ service: s, rate, onClose, onEdit, onDuplicate, onCancel
         {details.map(([l, v]) => <KeyValue key={l} label={l} value={/^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? fmtDate(v) : String(v)} />)}
         {s.notes ? <KeyValue label="Notas" value={s.notes} /> : null}
       </div>
-      <div className="grid grid-cols-3 gap-2 mt-4 mb-2">
+      <div className={cn('grid grid-cols-3 gap-2 mt-4 mb-2', READ_ONLY && 'hidden')}>
         <Button variant="secondary" onClick={() => onEdit(s)}><Pencil className="w-4 h-4" /> Editar</Button>
         <Button variant="outline" onClick={() => onDuplicate(s)}><Copy className="w-4 h-4" /> Duplicar</Button>
         {status !== 'cancelado' ? <Button variant="danger" loading={cancelling} onClick={() => onCancel(s)}><Ban className="w-4 h-4" /> Cancelar</Button> : <span />}

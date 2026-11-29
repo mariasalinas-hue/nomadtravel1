@@ -25,8 +25,14 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, repoRoot, 'VITE_');
   // mode "artifact": vista previa privada como página de Claude (datos demo, rutas relativas, navegación en memoria)
   const isArtifact = mode === 'artifact';
-  const dataMode = isArtifact ? 'mock' : env.VITE_MOBILE_DATA || (mode === 'production' ? 'supabase' : 'mock');
+  // mode "readonly-test": prueba automática del candado de solo lectura (cliente de Supabase REAL
+  // apuntando a una URL falsa interceptada por Playwright + sesión de prueba). Nunca toca producción.
+  const isReadonlyTest = mode === 'readonly-test';
+  const dataMode = isArtifact ? 'mock' : isReadonlyTest ? 'supabase' : env.VITE_MOBILE_DATA || (mode === 'production' ? 'supabase' : 'mock');
   const isMock = dataMode === 'mock';
+  // Con datos reales, SOLO LECTURA por defecto. Para permitir escrituras hay que poner
+  // VITE_MOBILE_READONLY=false de forma explícita (fase 2, con autorización).
+  const readOnly = !isMock && (isReadonlyTest || env.VITE_MOBILE_READONLY !== 'false');
 
   // Orden importa: los alias exactos van antes que el genérico "@".
   const alias = [
@@ -34,6 +40,8 @@ export default defineConfig(({ mode }) => {
     { find: /^@\/contexts\/SpoofContext(\.jsx)?$/, replacement: m('dev/noSpoof.jsx') },
     // Algunas páginas del CRM leen ViewModeContext de Layout; en móvil siempre es vista de agente.
     { find: /^@\/Layout(\.jsx)?$/, replacement: m('dev/layoutShim.jsx') },
+    ...(readOnly ? [{ find: /^@\/api\/supabaseClient(\.js)?$/, replacement: m('data/readOnlySupabase.js') }] : []),
+    ...(isReadonlyTest ? [{ find: /^@clerk\/clerk-react$/, replacement: m('dev/clerkMock.jsx') }] : []),
     ...(isMock
       ? [
           { find: /^@\/api\/supabaseClient(\.js)?$/, replacement: m('data/mockSupabase.js') },
@@ -55,6 +63,8 @@ export default defineConfig(({ mode }) => {
     resolve: { alias },
     define: {
       __NOMAD_DATA_MODE__: JSON.stringify(dataMode),
+      __NOMAD_READ_ONLY__: JSON.stringify(readOnly),
+      __NOMAD_TEST_HOOKS__: JSON.stringify(isReadonlyTest),
       __NOMAD_ROUTER__: JSON.stringify(isArtifact ? 'memory' : 'browser'),
       __NOMAD_APP_VERSION__: JSON.stringify(process.env.npm_package_version || '0.1.0'),
     },
@@ -66,7 +76,7 @@ export default defineConfig(({ mode }) => {
     server: { port: 5174, host: true },
     preview: { port: 4174, host: true },
     build: {
-      outDir: path.resolve(here, isArtifact ? 'dist-artifact' : 'dist'),
+      outDir: path.resolve(here, isArtifact ? 'dist-artifact' : isReadonlyTest ? 'dist-readonly-test' : 'dist'),
       emptyOutDir: true,
       chunkSizeWarningLimit: 1200,
     },

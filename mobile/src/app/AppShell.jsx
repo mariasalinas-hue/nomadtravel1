@@ -1,9 +1,10 @@
 // Estructura de navegación de Nomad App.
 //  - iPhone (< 768px): barra inferior con 5 secciones + botón flotante "Nueva reserva".
 //  - iPad (≥ 768px): barra lateral; el contenido ocupa el resto (vista dividida en ≥ 1024px).
+import { READ_ONLY, FEATURES } from '@m/lib/mode';
 import React from 'react';
 import { NavLink, Outlet, useLocation, Link } from 'react-router-dom';
-import { Home, Users, Plane, CalendarDays, LayoutGrid, Plus, Sparkles, WifiOff, Wallet, BarChart3, Building2, KeyRound, ListChecks, Settings, CalendarHeart } from 'lucide-react';
+import { Home, Users, Plane, CalendarDays, LayoutGrid, Plus, Sparkles, WifiOff, Wallet, BarChart3, Building2, KeyRound, ListChecks, Settings, CalendarHeart, Lock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { NomadMark, NomadWordmark } from '@m/components/Brand';
 import { useOnline } from '@m/lib/useOnline';
@@ -21,7 +22,7 @@ export const TABS = [
 export const MORE_ITEMS = [
   { to: '/mas/comisiones', label: 'Mis comisiones', icon: Wallet },
   { to: '/mas/tareas', label: 'Tareas y recordatorios', icon: ListChecks },
-  { to: '/mas/eventos', label: 'Eventos del equipo', icon: CalendarHeart },
+  ...(FEATURES.teamEvents ? [{ to: '/mas/eventos', label: 'Eventos del equipo', icon: CalendarHeart }] : []),
   { to: '/mas/estadisticas', label: 'Estadísticas', icon: BarChart3 },
   { to: '/mas/proveedores', label: 'Proveedores', icon: Building2 },
   { to: '/mas/credenciales', label: 'Credenciales', icon: KeyRound },
@@ -29,7 +30,7 @@ export const MORE_ITEMS = [
 ];
 
 // Pantallas raíz donde se muestra el botón flotante de nueva reserva (iPhone)
-const FAB_ROUTES = ['/', '/viajes', '/agenda', '/clientes'];
+const FAB_ROUTES = READ_ONLY ? [] : ['/', '/viajes', '/agenda', '/clientes'];
 
 export default function AppShell() {
   const location = useLocation();
@@ -45,6 +46,11 @@ export default function AppShell() {
         {!online && (
           <div className="sticky top-0 z-30 bg-amber-50 text-amber-800 text-[13px] font-medium flex items-center justify-center gap-2 py-1.5" style={{ paddingTop: 'calc(var(--sat) + 6px)' }}>
             <WifiOff className="w-4 h-4" /> Sin conexión — tus capturas se guardan como borrador
+          </div>
+        )}
+        {READ_ONLY && (
+          <div className="md:hidden sticky top-0 z-30 bg-amber-50 text-amber-800 text-[12px] font-semibold flex items-center justify-center gap-1.5 pb-1" style={{ paddingTop: 'calc(var(--sat) + 4px)' }}>
+            <Lock className="w-3.5 h-3.5" /> Solo lectura · datos reales del CRM
           </div>
         )}
         <Outlet />
@@ -103,9 +109,13 @@ function Sidebar() {
         <NomadWordmark />
       </div>
       <div className="px-3">
-        <Link to="/reserva/nueva" className="flex items-center justify-center gap-2 h-12 rounded-xl bg-nomad text-white font-semibold pressable">
-          <Plus className="w-5 h-5" strokeWidth={2.5} /> Nueva reserva
-        </Link>
+        {READ_ONLY ? (
+          <div className="flex items-center justify-center gap-2 h-10 rounded-xl bg-amber-50 text-amber-800 text-[13px] font-semibold"><Lock className="w-4 h-4" /> Solo lectura</div>
+        ) : (
+          <Link to="/reserva/nueva" className="flex items-center justify-center gap-2 h-12 rounded-xl bg-nomad text-white font-semibold pressable">
+            <Plus className="w-5 h-5" strokeWidth={2.5} /> Nueva reserva
+          </Link>
+        )}
       </div>
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
         {TABS.filter((t) => t.to !== '/mas').map((t) => (
