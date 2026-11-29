@@ -23,7 +23,9 @@ const m = (p) => path.resolve(here, 'src', p);
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, repoRoot, 'VITE_');
-  const dataMode = env.VITE_MOBILE_DATA || (mode === 'production' ? 'supabase' : 'mock');
+  // mode "artifact": vista previa privada como página de Claude (datos demo, rutas relativas, navegación en memoria)
+  const isArtifact = mode === 'artifact';
+  const dataMode = isArtifact ? 'mock' : env.VITE_MOBILE_DATA || (mode === 'production' ? 'supabase' : 'mock');
   const isMock = dataMode === 'mock';
 
   // Orden importa: los alias exactos van antes que el genérico "@".
@@ -47,12 +49,13 @@ export default defineConfig(({ mode }) => {
   return {
     root: here,
     envDir: repoRoot,
-    base: '/', // Capacitor sirve la app desde la raíz (capacitor://localhost/), igual que el preview web
+    base: isArtifact ? './' : '/', // Capacitor sirve la app desde la raíz (capacitor://localhost/)
     publicDir: path.resolve(here, 'public'),
     plugins: [react()],
     resolve: { alias },
     define: {
       __NOMAD_DATA_MODE__: JSON.stringify(dataMode),
+      __NOMAD_ROUTER__: JSON.stringify(isArtifact ? 'memory' : 'browser'),
       __NOMAD_APP_VERSION__: JSON.stringify(process.env.npm_package_version || '0.1.0'),
     },
     css: {
@@ -63,7 +66,7 @@ export default defineConfig(({ mode }) => {
     server: { port: 5174, host: true },
     preview: { port: 4174, host: true },
     build: {
-      outDir: path.resolve(here, 'dist'),
+      outDir: path.resolve(here, isArtifact ? 'dist-artifact' : 'dist'),
       emptyOutDir: true,
       chunkSizeWarningLimit: 1200,
     },

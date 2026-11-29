@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, MemoryRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useUser } from '@clerk/clerk-react';
 import { Toaster } from 'sonner';
@@ -29,6 +29,9 @@ const CredentialsScreen = lazy(() => import('@m/screens/more/CredentialsScreen')
 const TasksScreen = lazy(() => import('@m/screens/more/TasksScreen'));
 const SettingsScreen = lazy(() => import('@m/screens/more/SettingsScreen'));
 const AskScreen = lazy(() => import('@m/screens/AskScreen'));
+
+// En la vista previa como página privada no hay URL propia: la navegación vive en memoria.
+const Router = __NOMAD_ROUTER__ === 'memory' ? MemoryRouter : BrowserRouter;
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -101,11 +104,11 @@ function Gate() {
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
+      <Router>
         <ErrorBoundary>
           <Gate />
         </ErrorBoundary>
-      </BrowserRouter>
+      </Router>
       <Toaster position="top-center" richColors closeButton toastOptions={{ style: { fontFamily: 'Montserrat Variable, sans-serif' } }} />
     </QueryClientProvider>
   );
