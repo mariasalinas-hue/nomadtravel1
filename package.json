@@ -21,7 +21,7 @@
     "mobile:lint": "cd mobile && eslint .",
     "mobile:build:artifact": "vite build --config mobile/vite.config.js --mode artifact",
     "mobile:staging": "node mobile/scripts/staging/staging.mjs",
-    "mobile:check-readonly": "for L in none 2a; do NOMAD_TEST_LEVEL=$L VITE_SUPABASE_URL=https://fakeproject.supabase.co VITE_SUPABASE_ANON_KEY=fake vite build --config mobile/vite.config.js --mode readonly-test && node mobile/scripts/readonly-check.mjs --level $L || exit 1; done"
+    "mobile:check-readonly": "for L in none 2a 2b; do NOMAD_TEST_LEVEL=$L VITE_SUPABASE_URL=https://fakeproject.supabase.co VITE_SUPABASE_ANON_KEY=fake vite build --config mobile/vite.config.js --mode readonly-test && node mobile/scripts/readonly-check.mjs --level $L || exit 1; done"
   },
   "dependencies": {
     "@base44/sdk": "^0.8.3",

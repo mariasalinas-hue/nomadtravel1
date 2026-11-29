@@ -3,7 +3,7 @@
 #
 #   • Ramas de Nomad App (nomad-mobile-app, claude/nomad-mobile-app*):
 #       compila la APP MÓVIL conectada al CRM real con escritura POR FASES → app.nomadtravelcrm.com
-#       Fase actual: 2a (recordatorios, tareas, reporte "proveedor pagó a la agencia", ficha de agente).
+#       Fase actual: 2b (2a + clientes, cotizaciones y crear el viaje vendido al vender).
 #       Subir de fase requiere autorización de la dueña del proyecto (ver mobile/docs/CONEXION-CRM.md).
 #   • Cualquier otra rama (incluida main) o sin rama conocida:
 #       compila el CRM de escritorio EXACTAMENTE igual que antes (npm run build → dist/)
@@ -13,9 +13,9 @@ set -e
 
 case "${VERCEL_GIT_COMMIT_REF:-}" in
   nomad-mobile-app|claude/nomad-mobile-app*)
-    echo "▶ Rama de Nomad App (${VERCEL_GIT_COMMIT_REF}): compilando la app móvil · escritura fase 2a"
+    echo "▶ Rama de Nomad App (${VERCEL_GIT_COMMIT_REF}): compilando la app móvil · escritura fase 2b"
     # Fase forzada aquí (no depende de variables de Vercel). Cambiarla requiere autorización.
-    VITE_MOBILE_DATA=supabase VITE_MOBILE_WRITE_LEVEL=2a npm run mobile:build
+    VITE_MOBILE_DATA=supabase VITE_MOBILE_WRITE_LEVEL=2b npm run mobile:build
     rm -rf dist
     cp -R mobile/dist dist
     ;;

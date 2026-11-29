@@ -42,6 +42,12 @@ function TripForm({ existing }) {
     if (saving) return;
     const client = clients.find((c) => c.id === form.client_id);
     const payload = buildTripPayload(form, client);
+    // Cotización con varios clientes (creada en el CRM): si no se cambió el cliente principal,
+    // se conservan todos sus clientes tal cual (la app solo edita el principal).
+    if (existing && form.client_id === existing.client_id && (existing.metadata?.client_ids?.length || 0) > 1) {
+      payload.client_name = existing.client_name;
+      payload.metadata = { ...payload.metadata, clients: existing.metadata.clients, client_ids: existing.metadata.client_ids };
+    }
     const e = validateTrip({ ...payload, client_id: form.client_id });
     setErrors(e);
     if (Object.keys(e).length) {
@@ -50,15 +56,20 @@ function TripForm({ existing }) {
     }
     setSaving(true);
     try {
+      const becomesSold = payload.stage === 'vendido' && existing?.stage !== 'vendido';
       let tripId = existing?.id;
-      if (existing) await supabaseAPI.entities.Trip.update(existing.id, payload);
-      else tripId = (await supabaseAPI.entities.Trip.create({ ...payload, created_by: agent.email })).id;
-
-      // Igual que Trips.jsx: al quedar en "vendido" se crea su SoldTrip (una sola vez)
       let soldId = null;
-      if (payload.stage === 'vendido' && existing?.stage !== 'vendido') {
-        const already = soldTrips.find((s) => s.trip_id === tripId);
-        soldId = already?.id || (await supabaseAPI.entities.SoldTrip.create({ ...soldTripFromTrip(tripId, payload), created_by: agent.email })).id;
+      if (existing) {
+        // Mismo orden que Trips.jsx al editar: primero se crea el viaje vendido y luego se actualiza la cotización
+        if (becomesSold) {
+          const already = soldTrips.find((s) => s.trip_id === existing.id);
+          soldId = already?.id || (await supabaseAPI.entities.SoldTrip.create({ ...soldTripFromTrip(existing.id, payload), created_by: agent.email })).id;
+        }
+        await supabaseAPI.entities.Trip.update(existing.id, payload);
+      } else {
+        // Mismo orden que Trips.jsx al crear: primero la cotización y luego (si ya es "vendido") su viaje vendido
+        tripId = (await supabaseAPI.entities.Trip.create({ ...payload, created_by: agent.email })).id;
+        if (becomesSold) soldId = (await supabaseAPI.entities.SoldTrip.create({ ...soldTripFromTrip(tripId, payload), created_by: agent.email })).id;
       }
       draft.clear();
       qc.invalidateQueries({ queryKey: ['trips'] });
