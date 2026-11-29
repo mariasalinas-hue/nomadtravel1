@@ -1,5 +1,5 @@
 // Mis comisiones — mismas etapas, % y totales que src/pages/Commissions.jsx (vista agente).
-import { READ_ONLY } from '@m/lib/mode';
+import { can } from '@m/lib/mode';
 import React, { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -118,12 +118,12 @@ export default function CommissionsScreen() {
                 <KeyValue label="Reportado el" value={open.paid_to_agency_date ? fmtDate(open.paid_to_agency_date) : null} />
               </Card>
               {/* Igual que el CRM: la agente solo reporta "el proveedor pagó a la agencia"; confirmar y pagar lo hace admin */}
-              {b?.key === 'por_cobrar' && !READ_ONLY ? (
+              {b?.key === 'por_cobrar' && can('commissionReport') ? (
                 <Button block className="mt-4" loading={update.isPending} onClick={() => update.mutate({ id: open.id, data: paidToAgencyPatch(open) }, { onSuccess: () => { toast.success('Reportado a administración'); setOpen(null); } })}>
                   <CheckCircle2 className="w-4 h-4" /> El proveedor ya pagó a la agencia
                 </Button>
               ) : null}
-              {b?.key === 'pagadas_agencia' && !READ_ONLY ? (
+              {b?.key === 'pagadas_agencia' && can('commissionReport') ? (
                 <Button block variant="outline" className="mt-4" loading={update.isPending} onClick={() => update.mutate({ id: open.id, data: undoPaidToAgencyPatch() }, { onSuccess: () => { toast.success('Reporte deshecho'); setOpen(null); } })}>
                   <Undo2 className="w-4 h-4" /> Deshacer reporte
                 </Button>

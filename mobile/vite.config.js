@@ -30,9 +30,12 @@ export default defineConfig(({ mode }) => {
   const isReadonlyTest = mode === 'readonly-test';
   const dataMode = isArtifact ? 'mock' : isReadonlyTest ? 'supabase' : env.VITE_MOBILE_DATA || (mode === 'production' ? 'supabase' : 'mock');
   const isMock = dataMode === 'mock';
-  // Con datos reales, SOLO LECTURA por defecto. Para permitir escrituras hay que poner
-  // VITE_MOBILE_READONLY=false de forma explícita (fase 2, con autorización).
-  const readOnly = !isMock && (isReadonlyTest || env.VITE_MOBILE_READONLY !== 'false');
+  // Con datos reales, la escritura se habilita POR FASES (ver mobile/src/lib/mode.jsx):
+  // VITE_MOBILE_WRITE_LEVEL = none (default) | 2a | 2b | 2c | full. Demo = full (datos ficticios).
+  const LEVELS = ['none', '2a', '2b', '2c', 'full'];
+  const requested = env.VITE_MOBILE_WRITE_LEVEL || (env.VITE_MOBILE_READONLY === 'false' ? 'full' : 'none');
+  const writeLevel = isMock ? 'full' : isReadonlyTest ? (process.env.NOMAD_TEST_LEVEL || 'none') : LEVELS.includes(requested) ? requested : 'none';
+  const guarded = !isMock && writeLevel !== 'full';
 
   // Orden importa: los alias exactos van antes que el genérico "@".
   const alias = [
@@ -40,7 +43,7 @@ export default defineConfig(({ mode }) => {
     { find: /^@\/contexts\/SpoofContext(\.jsx)?$/, replacement: m('dev/noSpoof.jsx') },
     // Algunas páginas del CRM leen ViewModeContext de Layout; en móvil siempre es vista de agente.
     { find: /^@\/Layout(\.jsx)?$/, replacement: m('dev/layoutShim.jsx') },
-    ...(readOnly ? [{ find: /^@\/api\/supabaseClient(\.js)?$/, replacement: m('data/readOnlySupabase.js') }] : []),
+    ...(guarded ? [{ find: /^@\/api\/supabaseClient(\.js)?$/, replacement: m('data/guardedSupabase.js') }] : []),
     ...(isReadonlyTest ? [{ find: /^@clerk\/clerk-react$/, replacement: m('dev/clerkMock.jsx') }] : []),
     ...(isMock
       ? [
@@ -63,7 +66,7 @@ export default defineConfig(({ mode }) => {
     resolve: { alias },
     define: {
       __NOMAD_DATA_MODE__: JSON.stringify(dataMode),
-      __NOMAD_READ_ONLY__: JSON.stringify(readOnly),
+      __NOMAD_WRITE_LEVEL__: JSON.stringify(writeLevel),
       __NOMAD_TEST_HOOKS__: JSON.stringify(isReadonlyTest),
       __NOMAD_ROUTER__: JSON.stringify(isArtifact ? 'memory' : 'browser'),
       __NOMAD_APP_VERSION__: JSON.stringify(process.env.npm_package_version || '0.1.0'),

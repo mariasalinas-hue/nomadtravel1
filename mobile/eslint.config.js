@@ -12,7 +12,7 @@ export default [
     ...pluginJs.configs.recommended,
     ...pluginReact.configs.flat.recommended,
     languageOptions: {
-      globals: { ...globals.browser, __NOMAD_DATA_MODE__: 'readonly', __NOMAD_APP_VERSION__: 'readonly', __NOMAD_ROUTER__: 'readonly', __NOMAD_READ_ONLY__: 'readonly', __NOMAD_TEST_HOOKS__: 'readonly' },
+      globals: { ...globals.browser, __NOMAD_DATA_MODE__: 'readonly', __NOMAD_APP_VERSION__: 'readonly', __NOMAD_ROUTER__: 'readonly', __NOMAD_WRITE_LEVEL__: 'readonly', __NOMAD_TEST_HOOKS__: 'readonly' },
       parserOptions: { ecmaVersion: 2022, sourceType: 'module', ecmaFeatures: { jsx: true } },
     },
     settings: { react: { version: 'detect' } },

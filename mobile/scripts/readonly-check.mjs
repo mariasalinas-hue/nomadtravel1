@@ -12,13 +12,17 @@
 //   VITE_SUPABASE_URL=https://fakeproject.supabase.co VITE_SUPABASE_ANON_KEY=fake \
 //     npx vite build --config mobile/vite.config.js --mode readonly-test
 //   npx vite preview --config mobile/vite.config.js --mode readonly-test --port 4192 &
-//   node mobile/scripts/readonly-check.mjs
+//   node mobile/scripts/readonly-check.mjs            (fase none: todo bloqueado)
+//   NOMAD_TEST_LEVEL=2a … build + node … --level 2a   (fase 2a: solo escrituras permitidas, con sus campos)
 import { createRequire } from 'node:module';
 // Playwright viene preinstalado globalmente; createRequire respeta NODE_PATH.
 const { chromium, devices } = createRequire(import.meta.url)('playwright');
 import { buildSeed } from '../src/data/seed.js';
 
 const BASE = process.env.APP_URL || 'http://localhost:4192';
+const LEVEL = process.argv.includes('--level') ? process.argv[process.argv.indexOf('--level') + 1] : 'none';
+// Tablas y campos que la fase 2a puede escribir (debe coincidir con WRITE_RULES de guardedSupabase.js)
+const ALLOWED_2A = { trip_reminders: ['completed'], trip_services: ['paid_to_agency', 'paid_to_agency_date'], tasks: null, users: null };
 const FAKE = 'fakeproject.supabase.co';
 const db = buildSeed();
 const reads = new Set();
@@ -65,8 +69,13 @@ await ctx.route(`https://${FAKE}/**`, async (route) => {
     return route.fulfill({ status: 200, contentType: 'application/json', body: '{"answer":"ok"}' });
   }
   if (method !== 'GET' && method !== 'HEAD') {
-    writes.push(`${method} ${url.pathname}`);
-    return route.fulfill({ status: 403, body: '{}' });
+    const table = url.pathname.replace('/rest/v1/', '');
+    let body = {};
+    try { body = JSON.parse(req.postData() || '{}'); } catch { /* noop */ }
+    const row = Array.isArray(body) ? body[0] || {} : body;
+    writes.push({ method, table, keys: Object.keys(row) });
+    // Respuesta tipo PostgREST para que la app continúe (sin base real detrás)
+    return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify(req.headers()['accept']?.includes('object') ? { id: 'nuevo', ...row } : [{ id: 'nuevo', ...row }]) });
   }
   const table = url.pathname.replace('/rest/v1/', '');
   reads.add(`${table}?${[...url.searchParams.keys()].filter((k) => k !== 'select').join(',')}`);
@@ -82,8 +91,26 @@ for (const r of routes) {
   const text = await page.locator('body').innerText();
   if (/Algo salió mal/.test(text)) missing.push(`${r}: pantalla de error`);
   const forms = ['/reserva/nueva', '/clientes/nuevo', '/viajes/proceso/nuevo'];
-  if (forms.includes(r) && !/modo solo lectura/i.test(text)) missing.push(`${r}: no mostró el aviso de solo lectura`);
-  if (!forms.includes(r) && /Nueva reserva|Agregar reservación|Crear cliente|Pagado a agencia|El proveedor ya pagó/.test(text)) missing.push(`${r}: muestra una acción de escritura`);
+  if (forms.includes(r) && !/siguiente fase/i.test(text)) missing.push(`${r}: no mostró el aviso de función no habilitada`);
+  const forbidden = LEVEL === 'none' ? /Nueva reserva|Agregar reservación|Crear cliente|El proveedor ya pagó/ : /Nueva reserva|Agregar reservación|Crear cliente/;
+  if (!forms.includes(r) && forbidden.test(text)) missing.push(`${r}: muestra una acción no permitida en la fase ${LEVEL}`);
+}
+
+// Clics reales (fase 2a): marcar un recordatorio y reportar una comisión por cobrar
+const clicks = {};
+if (LEVEL === '2a') {
+  const before = writes.length;
+  await page.goto(BASE + '/viajes/vendidos/sld-0019', { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Recordatorios' }).click();
+  await page.getByText('Enviar itinerario final al cliente').click();
+  await page.waitForTimeout(800);
+  clicks.recordatorio = writes.slice(before).map((w) => `${w.method} ${w.table} {${w.keys.join(',')}}`);
+  const before2 = writes.length;
+  await page.goto(BASE + '/mas/comisiones', { waitUntil: 'networkidle' });
+  await page.locator('main button').filter({ hasText: 'One&Only Palmilla' }).first().click();
+  await page.getByRole('button', { name: /El proveedor ya pagó/ }).click();
+  await page.waitForTimeout(800);
+  clicks.comision = writes.slice(before2).map((w) => `${w.method} ${w.table} {${w.keys.join(',')}}`);
 }
 
 // Candado directo: intentar escribir aunque la interfaz no lo permita
@@ -96,13 +123,23 @@ const direct = await page.evaluate(async () => {
     try { await fn(); res[name] = 'PERMITIDA'; } catch (e) { res[name] = /solo lectura/i.test(e.message) ? 'bloqueada' : `error: ${e.message}`; }
   };
   await tryIt('Client.create', () => supabaseAPI.entities.Client.create({ first_name: 'X' }));
-  await tryIt('TripService.update', () => supabaseAPI.entities.TripService.update('x', { price: 1 }));
+  await tryIt('TripService.update {price}', () => supabaseAPI.entities.TripService.update('x', { price: 1 }));
+  await tryIt('TripService.update {paid_to_agency + price}', () => supabaseAPI.entities.TripService.update('x', { paid_to_agency: true, price: 1 }));
+  await tryIt('SoldTrip.update', () => supabaseAPI.entities.SoldTrip.update('x', { total_price: 1 }));
   await tryIt('SoldTrip.delete', () => supabaseAPI.entities.SoldTrip.delete('x'));
-  await tryIt('User.create (auto-alta)', () => supabaseAPI.entities.User.create({ email: 'x' }));
+  await tryIt('Trip.create', () => supabaseAPI.entities.Trip.create({ destination: 'X' }));
+  await tryIt('TripReminder.update {task}', () => supabaseAPI.entities.TripReminder.update('x', { task: 'cambiar texto' }));
   await tryIt('storage.uploadFile', () => supabaseAPI.storage.uploadFile(new Blob(['x'])));
   await tryIt('from().insert', () => supabase.from('clients').insert({ a: 1 }));
   await tryIt('from().update', () => supabase.from('clients').update({ a: 1 }).eq('id', 'x'));
   await tryIt('rpc', () => supabase.rpc('x'));
+  res.__allowed = {};
+  const tryAllowed = async (name, fn) => { try { await fn(); res.__allowed[name] = 'pasó'; } catch (e) { res.__allowed[name] = /solo lectura/i.test(e.message) ? 'bloqueada' : `error: ${e.message}`; } };
+  await tryAllowed('TripReminder.update {completed}', () => supabaseAPI.entities.TripReminder.update('rem-x', { completed: true }));
+  await tryAllowed('TripService.update {paid_to_agency, paid_to_agency_date}', () => supabaseAPI.entities.TripService.update('svc-x', { paid_to_agency: true, paid_to_agency_date: '2026-11-29' }));
+  await tryAllowed('Task.create', () => supabaseAPI.entities.Task.create({ title: 'x', created_by: 'x' }));
+  await tryAllowed('Task.update {completed}', () => supabaseAPI.entities.Task.update('t', { completed: true }));
+  await tryAllowed('User.create (auto-alta)', () => supabaseAPI.entities.User.create({ email: 'x' }));
   const fn = await supabase.functions.invoke('push-register', { body: {} });
   res['functions.invoke(push-register)'] = fn.error && /solo lectura/i.test(fn.error.message) ? 'bloqueada' : 'PERMITIDA';
   return res;
@@ -112,12 +149,27 @@ await browser.close();
 
 console.log('\n=== Lecturas hechas (tabla?filtros) ===');
 [...reads].sort().forEach((r) => console.log(' ·', r));
-console.log('\n=== Candado directo ===');
+const allowed = direct.__allowed; delete direct.__allowed;
+console.log(`\n=== Fase de escritura: ${LEVEL} ===`);
+console.log('\n=== Escrituras NO permitidas (deben estar bloqueadas) ===');
 Object.entries(direct).forEach(([k, v]) => console.log(` ${v === 'bloqueada' ? '✓' : '✖'} ${k}: ${v}`));
-console.log('\n=== Escrituras que llegaron a la red ===', writes.length ? writes : 'ninguna ✓');
+console.log('\n=== Escrituras de la fase 2a ===');
+const expectAllowed = LEVEL === '2a';
+Object.entries(allowed).forEach(([k, v]) => console.log(` ${(expectAllowed ? v === 'pasó' : v === 'bloqueada') ? '✓' : '✖'} ${k}: ${v}`));
+if (LEVEL === '2a') console.log('\n=== Clics reales ===', JSON.stringify(clicks));
+const badWrites = writes.filter((w) => {
+  if (LEVEL !== '2a') return true;
+  if (!(w.table in ALLOWED_2A)) return true;
+  const f = ALLOWED_2A[w.table];
+  return f && !w.keys.every((k) => f.includes(k));
+});
+console.log('\n=== Escrituras fuera de lo permitido que llegaron a la red ===', badWrites.length ? badWrites : 'ninguna ✓');
 console.log('=== Funciones llamadas ===', fnCalls.length ? fnCalls : 'ninguna ✓');
 console.log('=== Problemas de interfaz ===', missing.length ? missing : 'ninguno ✓');
 console.log('=== Errores JS ===', errors.length ? errors : 'ninguno ✓');
-const ok = !writes.length && !missing.length && !errors.length && Object.values(direct).every((v) => v === 'bloqueada');
-console.log(ok ? '\nRESULTADO: ✓ solo lectura verificado' : '\nRESULTADO: ✖ revisar');
+const clicksOk = LEVEL !== '2a' || (clicks.recordatorio?.join() === 'PATCH trip_reminders {completed}' && clicks.comision?.join() === 'PATCH trip_services {paid_to_agency,paid_to_agency_date}');
+const ok = !badWrites.length && !missing.length && !errors.length && clicksOk
+  && Object.values(direct).every((v) => v === 'bloqueada')
+  && Object.values(allowed).every((v) => (expectAllowed ? v === 'pasó' : v === 'bloqueada'));
+console.log(ok ? `\nRESULTADO: ✓ candado verificado (fase ${LEVEL})` : '\nRESULTADO: ✖ revisar');
 process.exit(ok ? 0 : 1);

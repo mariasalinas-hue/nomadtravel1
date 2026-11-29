@@ -5,7 +5,7 @@ import { useUser } from '@clerk/clerk-react';
 import { Toaster } from 'sonner';
 import { useEnsureAgentProfile } from '@/hooks/useEnsureAgentProfile';
 import { PushProvider } from '@m/lib/push';
-import { READ_ONLY, FEATURES, WriteGate } from '@m/lib/mode';
+import { can, FEATURES, WriteGate } from '@m/lib/mode';
 import ErrorBoundary from '@/components/ui/ErrorBoundary';
 import AppShell from '@m/app/AppShell';
 import LoginScreen from '@m/screens/LoginScreen';
@@ -61,7 +61,7 @@ function EnsureAgentProfile() {
 function AuthedApp() {
   return (
     <PushProvider>
-    {!READ_ONLY && <EnsureAgentProfile />}
+    {can('profile') && <EnsureAgentProfile />}
     <Suspense fallback={<Loading />}>
       <Routes>
         <Route element={<AppShell />}>
@@ -70,17 +70,17 @@ function AuthedApp() {
           <Route path="clientes" element={<ClientsScreen />}>
             <Route path=":id" element={<ClientDetailScreen />} />
           </Route>
-          <Route path="clientes/nuevo" element={<WriteGate><ClientFormScreen /></WriteGate>} />
-          <Route path="clientes/:id/editar" element={<WriteGate><ClientFormScreen /></WriteGate>} />
+          <Route path="clientes/nuevo" element={<WriteGate cap="clients"><ClientFormScreen /></WriteGate>} />
+          <Route path="clientes/:id/editar" element={<WriteGate cap="clients"><ClientFormScreen /></WriteGate>} />
 
           <Route path="viajes" element={<TripsScreen />}>
             <Route path="proceso/:id" element={<TripDetailScreen />} />
             <Route path="vendidos/:id" element={<SoldTripDetailScreen />} />
           </Route>
-          <Route path="viajes/proceso/nuevo" element={<WriteGate><TripFormScreen /></WriteGate>} />
-          <Route path="viajes/proceso/:id/editar" element={<WriteGate><TripFormScreen /></WriteGate>} />
+          <Route path="viajes/proceso/nuevo" element={<WriteGate cap="trips"><TripFormScreen /></WriteGate>} />
+          <Route path="viajes/proceso/:id/editar" element={<WriteGate cap="trips"><TripFormScreen /></WriteGate>} />
 
-          <Route path="reserva/nueva" element={<WriteGate><NewReservationScreen /></WriteGate>} />
+          <Route path="reserva/nueva" element={<WriteGate cap="reservations"><NewReservationScreen /></WriteGate>} />
           <Route path="agenda" element={<AgendaScreen />} />
           <Route path="ask" element={<AskScreen />} />
 

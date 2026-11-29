@@ -68,7 +68,29 @@ Todos los cálculos (ventas, comisiones, saldos, recordatorios) usan el código 
 4. **Deployments**: esperar a que el último despliegue de esa rama diga **Ready**.
 5. Abrir `https://app.nomadtravelcrm.com` en el iPhone. Si aparece un inicio de sesión de **Vercel**, es la protección de previews (normal): entrar con la cuenta de Vercel. Luego entra el de Clerk con la cuenta del CRM.
 
-## Fase 2 — Crear y editar (después de validar)
+## Fase 2 — Escritura por fases (autorizada fase 2a)
+Permisos de escritura por fase (`VITE_MOBILE_WRITE_LEVEL`; en Vercel la fija `mobile/scripts/vercel-build.sh`).
+La interfaz (`can()` en `lib/mode.jsx`) y la capa de datos (`WRITE_RULES` en `data/guardedSupabase.js`) usan la misma tabla.
+Un `update` con campos fuera de la lista se rechaza.
+
+| Fase | Escrituras permitidas | Estado |
+|---|---|---|
+| none | ninguna | — |
+| **2a** | `trip_reminders.completed` · `trip_services.paid_to_agency` y `paid_to_agency_date` (reporte de la agente, igual que Mis Comisiones) · `tasks` (crear, marcar `completed`) · `users` (crear la ficha de agente si no existe, igual que el CRM) | **Activa** |
+| 2b | + `clients` (crear/editar) · `trips` (crear/editar) · `sold_trips` (crear al vender) | Pendiente |
+| 2c | + `trip_services` (crear/editar) · `sold_trips` (totales recalculados) | Pendiente |
+| full | todo lo que hace el CRM | — |
+
+Nunca permitido mientras no sea `full`: borrar, subir archivos, `insert/update` directos, `rpc`, y funciones del servidor salvo `askCrm`.
+
+Verificación (`npm run mobile:check-readonly`, sin tocar producción):
+- **Fase none:** 17/17 escrituras bloqueadas.
+- **Fase 2a:** solo pasan las 5 permitidas con sus campos exactos, y las 12 no permitidas siguen bloqueadas (por ejemplo, reportar una comisión y cambiar el precio a la vez se bloquea).
+- **Clics reales en fase 2a:**
+  - Marcar un recordatorio envía solo `PATCH trip_reminders {completed}`.
+  - Reportar una comisión envía solo `PATCH trip_services {paid_to_agency, paid_to_agency_date}`.
+
+### Siguientes fases (2b, 2c)
 Cambiar `VITE_MOBILE_READONLY=false` para esa rama. Las escrituras usan las mismas funciones del CRM:
 - `useTripMutations` y `soldTripRecalculations` (recalcular totales).
 - El payload de `ServiceForm`.

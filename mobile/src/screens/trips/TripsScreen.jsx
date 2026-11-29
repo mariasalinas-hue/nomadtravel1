@@ -2,7 +2,7 @@
 //   • Cotizando  → sales pipeline (tabla trips; "Cotizaciones" en el CRM). Agrupado por etapa.
 //   • Vendidos   → viajes vendidos (tabla sold_trips; "Corsario" en el CRM). Aquí se capturan reservaciones.
 // Al marcar una cotización como "Vendido" se crea su viaje vendido y sale del pipeline.
-import { READ_ONLY } from '@m/lib/mode';
+import { can } from '@m/lib/mode';
 import React, { useMemo, useState } from 'react';
 import { useMatch, useSearchParams } from 'react-router-dom';
 import { Plus, Plane, PlaneTakeoff, ArrowRight } from 'lucide-react';
@@ -67,7 +67,7 @@ export default function TripsScreen() {
   const list = (
     <Screen
       title="Viajes"
-      actions={tab === 'cotizando' && !READ_ONLY ? <IconButton icon={Plus} label="Nueva cotización" to="/viajes/proceso/nuevo" /> : null}
+      actions={tab === 'cotizando' && can('trips') ? <IconButton icon={Plus} label="Nueva cotización" to="/viajes/proceso/nuevo" /> : null}
     >
       <Segmented
         value={tab}
@@ -91,7 +91,7 @@ export default function TripsScreen() {
       <div className="mt-2">
         {q0.error ? <ErrorState error={q0.error} onRetry={q0.refetch} /> : q0.isLoading ? <ListSkeleton rows={6} /> : tab === 'cotizando' ? (
           pipelineEmpty ? (
-            <Empty icon={Plane} title={showLost ? 'Sin cotizaciones perdidas' : 'Sin cotizaciones abiertas'} text={showLost ? undefined : 'Registra una nueva solicitud de viaje.'} action={showLost || READ_ONLY ? null : <Button to="/viajes/proceso/nuevo"><Plus className="w-4 h-4" /> Nueva cotización</Button>} />
+            <Empty icon={Plane} title={showLost ? 'Sin cotizaciones perdidas' : 'Sin cotizaciones abiertas'} text={showLost ? undefined : 'Registra una nueva solicitud de viaje.'} action={showLost || !can('trips') ? null : <Button to="/viajes/proceso/nuevo"><Plus className="w-4 h-4" /> Nueva cotización</Button>} />
           ) : (
             visibleStages.map((k) => {
               const items = pipeline[k];

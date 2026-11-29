@@ -1,7 +1,7 @@
 // Inicio — dashboard personal de la agente.
 // Los números se calculan con las MISMAS reglas que src/pages/Dashboard.jsx
 // (ver @m/shared/logic/dashboard.js) y Commissions.jsx (commissions.js).
-import { READ_ONLY } from '@m/lib/mode';
+import { can } from '@m/lib/mode';
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Sparkles, Plus, UserPlus, Plane, CalendarDays, ChevronRight, AlertTriangle, PlaneTakeoff, BellRing, CircleDollarSign } from 'lucide-react';
@@ -68,7 +68,7 @@ export default function HomeScreen() {
 
       {/* Accesos rápidos */}
       <div className="grid grid-cols-4 gap-2">
-        {READ_ONLY ? (
+        {!can('reservations') ? (
           <>
             <Quick to="/clientes" icon={UserPlus} label="Clientes" primary />
             <Quick to="/viajes" icon={Plane} label="Viajes" />

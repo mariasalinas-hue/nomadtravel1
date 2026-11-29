@@ -1,7 +1,7 @@
 // Estructura de navegación de Nomad App.
 //  - iPhone (< 768px): barra inferior con 5 secciones + botón flotante "Nueva reserva".
 //  - iPad (≥ 768px): barra lateral; el contenido ocupa el resto (vista dividida en ≥ 1024px).
-import { READ_ONLY, FEATURES } from '@m/lib/mode';
+import { can, LIMITED, LIMITED_LABEL, FEATURES } from '@m/lib/mode';
 import React from 'react';
 import { NavLink, Outlet, useLocation, Link } from 'react-router-dom';
 import { Home, Users, Plane, CalendarDays, LayoutGrid, Plus, Sparkles, WifiOff, Wallet, BarChart3, Building2, KeyRound, ListChecks, Settings, CalendarHeart, Lock } from 'lucide-react';
@@ -30,7 +30,7 @@ export const MORE_ITEMS = [
 ];
 
 // Pantallas raíz donde se muestra el botón flotante de nueva reserva (iPhone)
-const FAB_ROUTES = READ_ONLY ? [] : ['/', '/viajes', '/agenda', '/clientes'];
+const FAB_ROUTES = can('reservations') ? ['/', '/viajes', '/agenda', '/clientes'] : [];
 
 export default function AppShell() {
   const location = useLocation();
@@ -48,9 +48,9 @@ export default function AppShell() {
             <WifiOff className="w-4 h-4" /> Sin conexión — tus capturas se guardan como borrador
           </div>
         )}
-        {READ_ONLY && (
+        {LIMITED && (
           <div className="md:hidden sticky top-0 z-30 bg-amber-50 text-amber-800 text-[12px] font-semibold flex items-center justify-center gap-1.5 pb-1" style={{ paddingTop: 'calc(var(--sat) + 4px)' }}>
-            <Lock className="w-3.5 h-3.5" /> Solo lectura · datos reales del CRM
+            <Lock className="w-3.5 h-3.5" /> {LIMITED_LABEL}
           </div>
         )}
         <Outlet />
@@ -109,8 +109,8 @@ function Sidebar() {
         <NomadWordmark />
       </div>
       <div className="px-3">
-        {READ_ONLY ? (
-          <div className="flex items-center justify-center gap-2 h-10 rounded-xl bg-amber-50 text-amber-800 text-[13px] font-semibold"><Lock className="w-4 h-4" /> Solo lectura</div>
+        {!can('reservations') ? (
+          <div className="flex items-center justify-center gap-2 h-10 rounded-xl bg-amber-50 text-amber-800 text-[13px] font-semibold"><Lock className="w-4 h-4" /> {LIMITED_LABEL.split(' · ')[0]}</div>
         ) : (
           <Link to="/reserva/nueva" className="flex items-center justify-center gap-2 h-12 rounded-xl bg-nomad text-white font-semibold pressable">
             <Plus className="w-5 h-5" strokeWidth={2.5} /> Nueva reserva
