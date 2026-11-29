@@ -66,7 +66,7 @@ export default function HomeScreen() {
       <div className="grid grid-cols-4 gap-2">
         <Quick to="/reserva/nueva" icon={Plus} label="Reserva" primary />
         <Quick to="/clientes/nuevo" icon={UserPlus} label="Cliente" />
-        <Quick to="/viajes/proceso/nuevo" icon={Plane} label="Viaje" />
+        <Quick to="/viajes/proceso/nuevo" icon={Plane} label="Cotización" />
         <Quick to="/agenda" icon={CalendarDays} label="Agenda" />
       </div>
 
@@ -91,7 +91,7 @@ export default function HomeScreen() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <Stat label="Ventas" value={moneyShort(stats.sales)} hint={`${stats.periodSoldTrips.length} viajes vendidos`} />
             <Stat label="Comisiones" value={moneyShort(stats.commission)} hint="Total de la venta" />
-            <Stat label="Viajes nuevos" value={stats.tripsCount} hint={`${openQuotes} cotizaciones abiertas`} />
+            <Stat label="Cotizaciones nuevas" value={stats.tripsCount} hint={`${openQuotes} abiertas en tu pipeline`} />
             <Stat label="Clientes nuevos" value={stats.clientsCount} hint={`${clients.length} en total`} />
           </div>
         )}

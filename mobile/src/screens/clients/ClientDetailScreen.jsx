@@ -79,7 +79,7 @@ export default function ClientDetailScreen() {
         <Card className="p-4"><div className="text-[12px] text-ink-2">Ventas históricas</div><div className="text-[22px] font-bold num">{money(lifetime)}</div></Card>
       </div>
 
-      <Section title="Historial de viajes" action={<Button size="sm" variant="ghost" to={`/viajes/proceso/nuevo?cliente=${id}`}><Plus className="w-4 h-4" /> Viaje</Button>}>
+      <Section title="Historial de viajes" action={<Button size="sm" variant="ghost" to={`/viajes/proceso/nuevo?cliente=${id}`}><Plus className="w-4 h-4" /> Cotización</Button>}>
         {mySold.length + myTrips.length === 0 ? (
           <Card className="p-4 text-sm text-ink-2">Sin viajes registrados.</Card>
         ) : (

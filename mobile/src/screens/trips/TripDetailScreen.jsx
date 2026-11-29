@@ -63,36 +63,51 @@ export default function TripDetailScreen() {
   const next = idx >= 0 && idx < STAGE_ORDER.length - 1 ? STAGE_ORDER[idx + 1] : null;
 
   return (
-    <Screen title={trip.trip_name || trip.destination || 'Viaje'} back="/viajes" actions={<IconButton icon={Pencil} label="Editar" to={`/viajes/proceso/${trip.id}/editar`} />}>
+    <Screen title={trip.trip_name || trip.destination || 'Cotización'} back="/viajes" actions={<IconButton icon={Pencil} label="Editar" to={`/viajes/proceso/${trip.id}/editar`} />}>
       <Card className="p-4">
         <div className="flex items-center gap-2 text-[12px] font-semibold" style={{ color: st.color }}>
           <span className="w-2 h-2 rounded-full" style={{ background: st.color }} /> {st.label}
         </div>
         <h2 className="text-[22px] font-bold tracking-tight mt-1">{trip.trip_name || trip.destination}</h2>
         <p className="text-sm text-ink-2">{trip.client_name}</p>
-        <p className="text-[12px] text-ink-3 mt-1">Creado {ago(trip.created_date)}</p>
+        <p className="text-[12px] text-ink-3 mt-1">Cotización · creada {ago(trip.created_date)}</p>
       </Card>
 
-      {/* Etapas */}
-      <Section title="Seguimiento">
-        <div className="flex gap-1.5">
-          {STAGE_ORDER.map((k, i) => (
-            <div key={k} className={cn('h-1.5 flex-1 rounded-full', idx >= i ? 'bg-nomad' : 'bg-line')} />
-          ))}
-        </div>
-        <div className="grid grid-cols-2 gap-2 mt-3">
-          {STAGES.filter((s) => s.key !== trip.stage && s.key !== 'perdido').map((s) => (
-            <Button key={s.key} variant={s.key === next ? 'primary' : 'outline'} size="md" loading={busy === s.key} onClick={() => moveTo(s.key)}>
-              {s.key === 'vendido' ? <CheckCircle2 className="w-4 h-4" /> : s.key === next ? <ArrowRight className="w-4 h-4" /> : null}
-              {s.label}
-            </Button>
-          ))}
-          {trip.stage !== 'perdido' ? <Button variant="danger" onClick={() => setLostOpen(true)}>Perdido</Button> : null}
-        </div>
-        {linkedSold ? (
-          <Button variant="secondary" block className="mt-3" to={`/viajes/vendidos/${linkedSold.id}`}>Ver viaje vendido</Button>
-        ) : null}
-      </Section>
+      {/* Ya vendida: vive en "Vendidos" */}
+      {trip.stage === 'vendido' || linkedSold ? (
+        <Card className="p-4 mt-4 bg-nomad-50 border-nomad-200">
+          <div className="flex items-center gap-2 font-semibold text-nomad"><CheckCircle2 className="w-5 h-5" /> Esta cotización ya se vendió</div>
+          <p className="text-[13px] text-ink-2 mt-1">Las reservaciones, pagos y comisiones se manejan en su viaje vendido.</p>
+          {linkedSold ? <Button block className="mt-3" to={`/viajes/vendidos/${linkedSold.id}`}>Ir al viaje vendido <ArrowRight className="w-4 h-4" /></Button> : null}
+        </Card>
+      ) : (
+        <Section title="Etapa de la cotización">
+          {/* Pipeline: nuevo → cotizando → propuesta → aceptado */}
+          <div className="flex gap-1.5">
+            {STAGE_ORDER.filter((k) => k !== 'vendido').map((k, i) => (
+              <div key={k} className={cn('h-1.5 flex-1 rounded-full', idx >= i ? 'bg-nomad' : 'bg-line')} />
+            ))}
+          </div>
+          <div className="flex justify-between text-[11px] text-ink-3 mt-1.5 px-0.5">
+            {STAGE_ORDER.filter((k) => k !== 'vendido').map((k) => <span key={k} className={cn(k === trip.stage && 'text-nomad font-semibold')}>{stageOf(k).label}</span>)}
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 mt-4">
+            {STAGES.filter((s) => !['vendido', 'perdido', trip.stage].includes(s.key)).map((s) => (
+              <Button key={s.key} variant={s.key === next ? 'secondary' : 'outline'} loading={busy === s.key} onClick={() => moveTo(s.key)}>
+                {s.key === next ? <ArrowRight className="w-4 h-4" /> : null}
+                {s.label}
+              </Button>
+            ))}
+            {trip.stage !== 'perdido' ? <Button variant="danger" onClick={() => setLostOpen(true)}>Perdida</Button> : null}
+          </div>
+
+          <Button block size="lg" className="mt-3" loading={busy === 'vendido'} onClick={() => moveTo('vendido')}>
+            <CheckCircle2 className="w-5 h-5" /> ¡Se vendió! Pasar a Vendidos
+          </Button>
+          <p className="text-[12px] text-ink-3 mt-2 px-1">Se crea el viaje vendido (igual que en el CRM) para capturar sus reservaciones.</p>
+        </Section>
+      )}
 
       <Section title="Detalles">
         <Card className="px-4 py-1 divide-y divide-line">
@@ -113,7 +128,7 @@ export default function TripDetailScreen() {
         </Section>
       ) : null}
 
-      <Sheet open={lostOpen} onClose={() => setLostOpen(false)} title="Marcar como perdido">
+      <Sheet open={lostOpen} onClose={() => setLostOpen(false)} title="Marcar como perdida">
         <Field label="Motivo" required><TextInput value={lostReason} onChange={(e) => setLostReason(e.target.value)} autoFocus placeholder="Ej. Cambió de fechas" /></Field>
         <Button block className="mt-4 mb-2" variant="danger" disabled={!lostReason.trim()} loading={busy === 'perdido'} onClick={async () => { await moveTo('perdido', { lost_reason: lostReason.trim() }); setLostOpen(false); }}>
           Confirmar

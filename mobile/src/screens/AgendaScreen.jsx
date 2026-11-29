@@ -15,7 +15,7 @@ const KINDS = {
   regreso: { label: 'Regreso', icon: PlaneLanding, tone: 'sky', dot: 'bg-sky-500' },
   pago_proveedor: { label: 'Pago a proveedor', icon: Receipt, tone: 'gold', dot: 'bg-amber-500' },
   pago_cliente: { label: 'Pago de cliente', icon: CircleDollarSign, tone: 'violet', dot: 'bg-violet-500' },
-  cotizacion: { label: 'Viaje en proceso', icon: Plane, tone: 'stone', dot: 'bg-stone-400' },
+  cotizacion: { label: 'Cotización', icon: Plane, tone: 'stone', dot: 'bg-stone-400' },
 };
 
 const ymd = (d) => format(d, 'yyyy-MM-dd');
@@ -50,7 +50,7 @@ export default function AgendaScreen() {
       }
     });
     (tripsQ.data || []).filter((t) => !['vendido', 'perdido'].includes(t.stage) && t.start_date).forEach((t) => {
-      out.push({ id: `q-${t.id}`, date: t.start_date, kind: 'cotizacion', title: t.client_name, sub: `${t.destination || ''} (en proceso)`, to: `/viajes/proceso/${t.id}` });
+      out.push({ id: `q-${t.id}`, date: t.start_date, kind: 'cotizacion', title: t.client_name, sub: `${t.destination || ''} · cotizando`, to: `/viajes/proceso/${t.id}` });
     });
     return out.map((e) => ({ ...e, d: parseLocalDate(e.date) })).filter((e) => e.d).sort((a, b) => a.d - b.d);
   }, [soldQ.data, tripsQ.data, servicesQ.data, plansQ.data]);

@@ -341,7 +341,7 @@ function TripStep({ soldTrips, loading, selected, onPick, agent }) {
   return (
     <div>
       <h2 className="text-[18px] font-bold mb-1">¿A qué viaje pertenece?</h2>
-      <p className="text-sm text-ink-2 mb-3">Elige un viaje vendido o crea uno nuevo.</p>
+      <p className="text-sm text-ink-2 mb-3">Las reservaciones se capturan en viajes <strong>vendidos</strong>. Si todavía es una cotización, márcala como vendida desde Viajes → Cotizando, o crea aquí el viaje vendido.</p>
       <Button variant="secondary" block onClick={() => setCreateOpen(true)}><Plus className="w-4 h-4" /> Nuevo viaje vendido</Button>
       <div className="mt-3"><SearchBar value={q} onChange={setQ} placeholder="Cliente o destino" /></div>
       <div className="mt-3">

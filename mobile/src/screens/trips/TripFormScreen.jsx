@@ -15,7 +15,7 @@ export default function TripFormScreen() {
   const { id } = useParams();
   const { data: trips = [], isLoading } = useMyTrips();
   const existing = id ? trips.find((t) => t.id === id) : null;
-  if (id && isLoading) return <Screen title="Editar viaje" back />;
+  if (id && isLoading) return <Screen title="Editar cotización" back />;
   return <TripForm key={existing?.id || 'new'} existing={existing} />;
 }
 
@@ -63,7 +63,7 @@ function TripForm({ existing }) {
       draft.clear();
       qc.invalidateQueries({ queryKey: ['trips'] });
       qc.invalidateQueries({ queryKey: ['soldTrips'] });
-      toast.success(soldId ? '¡Viaje vendido! Ahora captura sus reservaciones.' : existing ? 'Viaje actualizado' : 'Viaje creado');
+      toast.success(soldId ? '¡Viaje vendido! Ahora captura sus reservaciones.' : existing ? 'Cotización actualizada' : 'Cotización creada');
       navigate(soldId ? `/viajes/vendidos/${soldId}` : `/viajes/proceso/${tripId}`, { replace: true });
     } catch (err) {
       toast.error(`No se pudo guardar. ${friendlyError(err)}`);
@@ -74,11 +74,11 @@ function TripForm({ existing }) {
 
   return (
     <Screen
-      title={existing ? 'Editar viaje' : 'Nuevo viaje'}
+      title={existing ? 'Editar cotización' : 'Nueva cotización'}
       back
       footer={
         <div className="sticky bottom-0 z-20 bg-white/95 backdrop-blur border-t hairline px-4 pt-3" style={{ paddingBottom: 'max(var(--sab), 12px)' }}>
-          <Button block size="lg" loading={saving} onClick={submit}>{existing ? 'Guardar cambios' : 'Crear viaje'}</Button>
+          <Button block size="lg" loading={saving} onClick={submit}>{existing ? 'Guardar cambios' : 'Crear cotización'}</Button>
         </div>
       }
     >
