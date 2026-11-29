@@ -68,7 +68,7 @@ Todos los cálculos (ventas, comisiones, saldos, recordatorios) usan el código 
 4. **Deployments**: esperar a que el último despliegue de esa rama diga **Ready**.
 5. Abrir `https://app.nomadtravelcrm.com` en el iPhone. Si aparece un inicio de sesión de **Vercel**, es la protección de previews (normal): entrar con la cuenta de Vercel. Luego entra el de Clerk con la cuenta del CRM.
 
-## Fase 2 — Escritura por fases (autorizadas 2a y 2b)
+## Fase 2 — Escritura por fases (autorizadas 2a, 2b y 2c)
 Permisos de escritura por fase (`VITE_MOBILE_WRITE_LEVEL`; en Vercel la fija `mobile/scripts/vercel-build.sh`).
 La interfaz (`can()` en `lib/mode.jsx`) y la capa de datos (`WRITE_RULES` en `data/guardedSupabase.js`) usan la misma tabla.
 Un `update` con campos fuera de la lista se rechaza.
@@ -77,8 +77,8 @@ Un `update` con campos fuera de la lista se rechaza.
 |---|---|---|
 | none | ninguna | — |
 | 2a | `trip_reminders.completed` · `trip_services.paid_to_agency` y `paid_to_agency_date` (reporte de la agente, igual que Mis Comisiones) · `tasks` (crear, marcar `completed`) · `users` (crear la ficha de agente si no existe, igual que el CRM) | Validada |
-| **2b** | + `clients` (crear/editar) · `trips` (crear/editar, etapas, perdida) · `sold_trips` (solo crear, al vender) | **Activa** |
-| 2c | + `trip_services` (crear/editar) · `sold_trips` (totales recalculados) | Pendiente |
+| 2b | + `clients` (crear/editar) · `trips` (crear/editar, etapas, perdida) · `sold_trips` (solo crear, al vender) | Validada |
+| **2c** | + `trip_services` crear/editar/cancelar, solo con los campos del payload de ServiceForm (**nunca** `paid_to_agent`, `commission_paid` ni `amount_paid_to_supplier`) · `sold_trips` solo `total_price` y `total_commission` (recálculo del CRM) | **Activa** |
 | full | todo lo que hace el CRM | — |
 
 Nunca permitido mientras no sea `full`: borrar, subir archivos, `insert/update` directos, `rpc`, y funciones del servidor salvo `askCrm`.
@@ -87,6 +87,12 @@ Equivalencia de la fase 2b con el CRM (verificada con clics reales sobre la URL 
 - **Crear cliente:** `POST clients` con los campos de `ClientForm` + `created_by` (y `companions`, el mismo campo que guarda `ClientDetail`).
 - **"¡Se vendió!":** `POST sold_trips` con exactamente el `soldTripData` de `Trips.jsx` + `created_by`, y después `PATCH trips {stage}`. Mismo orden que el CRM.
 - **Editar una cotización con varios clientes** (creada en el CRM) sin cambiar el cliente principal: se conservan todos.
+
+Equivalencia de la fase 2c con el CRM (captura completa sobre la URL falsa):
+- **Nueva reservación:** `POST trip_services` con las columnas exactas de `ServiceForm.handleSubmit` (service_type, service_name, sold_trip_id, price, commission, payment_type, notes, payment_date, start_date, end_date, metadata) + `created_by` de `useTripMutations`. Después, `PATCH sold_trips {total_price, total_commission}`, el recálculo de `updateSoldTripTotalsFromServices`.
+- **Metadata:** los campos del tipo de servicio, `reservation_status: reservado`, `ytc_fee` y nada de campos base duplicados.
+- **Cancelar servicio:** `PATCH trip_services {reservation_status, metadata}` y el mismo recálculo, que excluye los cancelados.
+- **YTC:** igual que el CRM hoy. Con Montecito por default no se asigna consolidador ni fee; solo al cambiar de agencia. Pendiente de decisión (AUDITORIA §6).
 
 Verificación (`npm run mobile:check-readonly`, sin tocar producción):
 - **Fase none:** 17/17 escrituras bloqueadas.

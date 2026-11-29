@@ -37,11 +37,18 @@ const RULES_2B = [
   { entity: 'Trip', method: 'update' },
   { entity: 'SoldTrip', method: 'create' }, // al marcar una cotización como vendida
 ];
+// Campos de un servicio que la captura puede escribir: el payload de ServiceForm (buildServicePayload),
+// cancelar (reservation_status + metadata) y el reporte de la agente (paid_to_agency).
+// NO incluye paid_to_agent / commission_paid (los marca administración) ni amount_paid_to_supplier
+// (lo calcula el CRM con los pagos a proveedor).
+const SERVICE_FIELDS = ['service_type', 'service_name', 'sold_trip_id', 'price', 'commission', 'payment_type', 'notes',
+  'payment_date', 'start_date', 'end_date', 'metadata', 'reservation_status', 'paid_to_agency', 'paid_to_agency_date', 'created_by'];
 const RULES_2C = [
   ...RULES_2B,
-  { entity: 'TripService', method: 'create' },
-  { entity: 'TripService', method: 'update' }, // edición de servicios + recálculos del CRM
-  { entity: 'SoldTrip', method: 'update' }, // totales recalculados (soldTripRecalculations)
+  { entity: 'TripService', method: 'create', fields: SERVICE_FIELDS },
+  { entity: 'TripService', method: 'update', fields: SERVICE_FIELDS },
+  // Totales del viaje que recalcula el CRM al guardar un servicio (updateSoldTripTotalsFromServices)
+  { entity: 'SoldTrip', method: 'update', fields: ['total_price', 'total_commission'] },
 ];
 export const WRITE_RULES = { none: [], '2a': RULES_2A, '2b': RULES_2B, '2c': RULES_2C };
 

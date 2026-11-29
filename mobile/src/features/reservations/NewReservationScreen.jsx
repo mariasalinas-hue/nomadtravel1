@@ -133,8 +133,9 @@ function Wizard({ tripParam, source, mode }) {
     if (t === 'hotel' && n) patch.nights = n;
     const cn2 = nightsBetween(patch.cruise_departure_date || form.cruise_departure_date, patch.cruise_arrival_date || form.cruise_arrival_date);
     if (t === 'crucero' && cn2) patch.cruise_nights = cn2;
-    // Intención documentada en ServiceForm: vuelo + Montecito => consolidador YTC
-    if (t === 'vuelo' && (form.booked_by || 'montecito') === 'montecito') patch.flight_consolidator = 'ytc';
+    // YTC: igual que el CRM HOY — al elegir "vuelo" con Montecito por default NO se asigna el
+    // consolidador (ni el fee de $5/pax). Solo se asigna al cambiar la agencia (setBookedBy),
+    // como en ServiceForm.jsx:1824. Pendiente de decisión de la dueña (ver AUDITORIA §6).
     const p = readPrefs()[`payment_type:${t}`];
     if (p && !form.payment_type) patch.payment_type = p;
     set((s) => ({ form: { ...s.form, ...patch }, step: 'detalles' }));
