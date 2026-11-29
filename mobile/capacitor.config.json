@@ -1,0 +1,27 @@
+{
+  "appId": "mx.nomadtravel.app",
+  "appName": "Nomad App",
+  "webDir": "dist",
+  "ios": {
+    "contentInset": "never",
+    "scheme": "Nomad App",
+    "limitsNavigationsToAppBoundDomains": false,
+    "preferredContentMode": "mobile"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 600,
+      "launchAutoHide": false,
+      "backgroundColor": "#F7F8F6",
+      "showSpinner": false
+    },
+    "Keyboard": {
+      "resize": "native",
+      "resizeOnFullScreen": true
+    },
+    "StatusBar": {
+      "style": "LIGHT",
+      "overlaysWebView": true
+    }
+  }
+}
