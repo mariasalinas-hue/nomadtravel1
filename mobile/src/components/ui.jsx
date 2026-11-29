@@ -418,3 +418,19 @@ export function KeyValue({ label, value, mono }) {
     </div>
   );
 }
+
+export function Switch({ checked, onChange, disabled, label }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={!!checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={cn('relative w-[51px] h-[31px] rounded-full transition-colors shrink-0 disabled:opacity-40', checked ? 'bg-nomad' : 'bg-line')}
+    >
+      <span className={cn('absolute top-[2px] left-[2px] w-[27px] h-[27px] rounded-full bg-white shadow transition-transform', checked && 'translate-x-5')} />
+    </button>
+  );
+}

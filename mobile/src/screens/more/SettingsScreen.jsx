@@ -6,6 +6,8 @@ import { LogOut, Database, Info, ShieldCheck, RotateCcw } from 'lucide-react';
 import { Screen, Section, Card, List, Row, Avatar, KeyValue, Button } from '@m/components/ui';
 import { useAgent, useMyUserRecord } from '@m/data/queries';
 import { platform } from '@m/lib/platform';
+import { usePush } from '@m/lib/push';
+import NotificationsSection from '@m/screens/more/NotificationsSection';
 
 
 export default function SettingsScreen() {
@@ -14,8 +16,10 @@ export default function SettingsScreen() {
   const clerk = useClerk();
   const qc = useQueryClient();
   const isDemo = __NOMAD_DATA_MODE__ === 'mock';
+  const push = usePush();
 
   const signOut = async () => {
+    await push.unregister(); // este teléfono deja de recibir avisos de esta cuenta
     qc.clear(); // no dejar datos de la sesión en memoria
     try {
       Object.keys(localStorage).filter((k) => k.startsWith('nomad_draft:')).forEach((k) => localStorage.setItem(k, ''));
@@ -48,6 +52,8 @@ export default function SettingsScreen() {
         </Card>
         <p className="text-[12px] text-ink-3 mt-2 px-1">Tu % y metas solo los puede cambiar administración desde el CRM.</p>
       </Section>
+
+      <NotificationsSection />
 
       <Section title="App">
         <List>

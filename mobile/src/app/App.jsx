@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useUser } from '@clerk/clerk-react';
 import { Toaster } from 'sonner';
 import { useEnsureAgentProfile } from '@/hooks/useEnsureAgentProfile';
+import { PushProvider } from '@m/lib/push';
 import ErrorBoundary from '@/components/ui/ErrorBoundary';
 import AppShell from '@m/app/AppShell';
 import LoginScreen from '@m/screens/LoginScreen';
@@ -51,6 +52,7 @@ function Loading() {
 function AuthedApp() {
   useEnsureAgentProfile(); // misma auto-alta de agente que el CRM
   return (
+    <PushProvider>
     <Suspense fallback={<Loading />}>
       <Routes>
         <Route element={<AppShell />}>
@@ -86,6 +88,7 @@ function AuthedApp() {
         </Route>
       </Routes>
     </Suspense>
+    </PushProvider>
   );
 }
 

@@ -174,6 +174,7 @@ Mitigaciones ya incluidas en la app (no sustituyen al backend): sin suplantació
 | Supabase **staging** (proyecto separado) | Ambiente de pruebas aislado | Gratis (plan Free) o USD 25/mes si requieres más |
 | Clerk **instancia development** | Usuarios de prueba | Gratis (ya viene con tu app de Clerk) |
 | Preview web protegido — Cloudflare Pages + Access | Ver la app desde tu iPhone sin publicar | **Gratis** (hasta 50 usuarios) |
+| Notificaciones push (APNs directo, sin Firebase) | Avisos de pagos, salidas, comisiones | **Gratis** (ver `PUSH.md`) |
 | Mac | — | No necesaria si usamos compilación en la nube |
 
 **Recomendación:** Codemagic (plan gratuito) o GitHub Actions + `fastlane` para compilar y subir a TestFlight, Cloudflare Pages + Access para el preview.

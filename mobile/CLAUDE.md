@@ -16,7 +16,9 @@ Complementan el `CLAUDE.md` de la raíz (arquitectura del CRM).
 - Mantener las reglas de negocio del CRM: mismos campos, mismos cálculos, mismos estatus. No eliminar campos obligatorios.
 - Commits organizados por funcionalidad, en español. Documentar cambios relevantes en `mobile/docs/`.
 - Fuera del alcance de v1 (no desarrollar): captura con IA, escaneo de documentos, dictado, importación de correos,
-  automatizaciones nuevas, Face ID, push, offline avanzado, Android, módulos administrativos/financieros internos.
+  automatizaciones nuevas, Face ID, offline avanzado, Android, módulos administrativos/financieros internos.
+- Push notifications SÍ están en alcance (aprobadas): ver `docs/PUSH.md`. Las edge functions viven en `mobile/supabase/functions`
+  y los cambios de base de datos son PROPUESTAS en `mobile/supabase/proposals/` (no se aplican sin autorización).
 
 ## Comandos
 - `npm run mobile:dev` — app en modo demo (datos ficticios) en http://localhost:5174
@@ -51,4 +53,4 @@ Complementan el `CLAUDE.md` de la raíz (arquitectura del CRM).
 - El logo actual es provisional (monograma); el oficial no está en el repo.
 
 ## Documentación
-`docs/AUDITORIA.md` (diagnóstico, riesgos, costos) · `docs/SINCRONIZACION.md` · `docs/TESTFLIGHT.md` · `docs/PREVIEW.md`
+`docs/AUDITORIA.md` (diagnóstico, riesgos, costos) · `docs/SINCRONIZACION.md` · `docs/TESTFLIGHT.md` · `docs/PREVIEW.md` · `docs/PUSH.md`

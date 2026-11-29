@@ -11,6 +11,7 @@ import { commissionSummary, agentRatePct } from '@m/shared/logic/commissions';
 import { money, moneyShort, fmtRange, relDays, fmtDate } from '@m/lib/format';
 import { TIMELINE_THRESHOLD_DAYS, TIMELINE_REMINDERS } from '@/components/utils/reminderTemplate';
 import { parseLocalDate } from '@/components/utils/dateHelpers';
+import { usePush } from '@m/lib/push';
 import { differenceInDays } from 'date-fns';
 
 const EMPTY = [];
@@ -61,6 +62,8 @@ export default function HomeScreen() {
       actions={<IconButton icon={Sparkles} label="Pregúntale a tu CRM" to="/ask" className="text-gold" />}
     >
       {error ? <ErrorState error={error} onRetry={() => { soldQ.refetch(); tripsQ.refetch(); clientsQ.refetch(); }} /> : null}
+
+      <PushPrompt />
 
       {/* Accesos rápidos */}
       <div className="grid grid-cols-4 gap-2">
@@ -210,4 +213,20 @@ function dueReminders(reminders, soldTrips) {
     })
     .filter((r) => r.days != null && r.days >= 0 && r.days <= (TIMELINE_THRESHOLD_DAYS[r.timeline_period] ?? 0))
     .sort((a, b) => a.days - b.days);
+}
+
+// Invitación discreta a activar notificaciones (solo en la app instalada y si aún no decide)
+function PushPrompt() {
+  const { status, enable } = usePush();
+  if (status !== 'prompt') return null;
+  return (
+    <Card className="p-4 mb-4 flex items-center gap-3">
+      <BellRing className="w-6 h-6 text-nomad shrink-0" />
+      <div className="flex-1 min-w-0">
+        <div className="text-[14px] font-semibold">Activa tus notificaciones</div>
+        <div className="text-[12px] text-ink-2">Pagos por vencer, salidas de clientes y comisiones.</div>
+      </div>
+      <button onClick={enable} className="h-9 px-3 rounded-lg bg-nomad text-white text-[13px] font-semibold shrink-0">Activar</button>
+    </Card>
+  );
 }
