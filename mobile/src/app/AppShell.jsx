@@ -3,7 +3,7 @@
 //  - iPad (≥ 768px): barra lateral; el contenido ocupa el resto (vista dividida en ≥ 1024px).
 import React from 'react';
 import { NavLink, Outlet, useLocation, Link } from 'react-router-dom';
-import { Home, Users, Plane, CalendarDays, LayoutGrid, Plus, Sparkles, WifiOff, Wallet, BarChart3, Building2, KeyRound, ListChecks, Settings } from 'lucide-react';
+import { Home, Users, Plane, CalendarDays, LayoutGrid, Plus, Sparkles, WifiOff, Wallet, BarChart3, Building2, KeyRound, ListChecks, Settings, CalendarHeart } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { NomadMark, NomadWordmark } from '@m/components/Brand';
 import { useOnline } from '@m/lib/useOnline';
@@ -21,6 +21,7 @@ export const TABS = [
 export const MORE_ITEMS = [
   { to: '/mas/comisiones', label: 'Mis comisiones', icon: Wallet },
   { to: '/mas/tareas', label: 'Tareas y recordatorios', icon: ListChecks },
+  { to: '/mas/eventos', label: 'Eventos del equipo', icon: CalendarHeart },
   { to: '/mas/estadisticas', label: 'Estadísticas', icon: BarChart3 },
   { to: '/mas/proveedores', label: 'Proveedores', icon: Building2 },
   { to: '/mas/credenciales', label: 'Credenciales', icon: KeyRound },

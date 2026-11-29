@@ -1,29 +1,39 @@
 # Notificaciones push — Nomad App
 
-Estado: **código listo y probado en simulación; nada desplegado ni aplicado a Supabase.**
-Activarlas requiere tu autorización y tu cuenta de Apple Developer.
+Estado: **código listo y probado en simulación.** Cambios en Supabase **autorizados para el ambiente de pruebas (staging)**, pendientes de acceso. Producción requiere una nueva autorización. Falta la cuenta de Apple Developer.
 
 ## Qué avisos recibe cada agente
 | Categoría | Cuándo | Ejemplo |
 |---|---|---|
-| Pagos a proveedores | 3 días antes y el día que vence `payment_due_date` (no pagados ni cancelados) | "Pago a proveedor en 3 días — Belmond Caruso · Ana · $9,800" |
-| Salidas de clientes | 2 días antes del `start_date` del viaje vendido | "Ana sale en 2 días ✈️" |
+| Salidas de clientes | **1 mes, 15 días, 1 semana y 2 días** antes del viaje | "Falta 1 mes para el viaje de Ana — revisa pagos, pasaportes y visas" |
+| Pagos a proveedores | 3 días antes y el día que vence `payment_due_date` (no pagados ni cancelados) | "Pago a proveedor en 3 días — Belmond · Ana · $9,800" |
 | Pagos de clientes | Cobro del plan que vence mañana · pago de cliente confirmado | "Mañana vence un pago del cliente — $4,000 pendiente" |
-| Comisiones | Admin confirma (`commission_paid`) o paga (`paid_to_agent`) una comisión | "Comisión confirmada — Belmond Caruso (Ana)" |
+| Comisiones | 1) al día siguiente de terminar el viaje: comisiones por cobrar (y otra vez a los 30 días si siguen sin reportarse) · 2) **llegó a la agencia** (admin confirma) · 3) **pagada** a la agente | "Tu comisión llegó a la agencia 🎉" |
 | Recordatorios de viaje | El día que se activa una etapa del checklist (mismas reglas que el CRM) | "Pendientes: Ana — Enviar itinerario final" |
+| Eventos del equipo | Invitación al momento · recordatorios a quienes **aceptaron** (las horas que elija quien organiza: 2 semanas, 1 semana, 3 días, 1 día, 4 h, 2 h) · "¿Vas?" 1 día antes a quien no ha respondido · aviso a quien organiza cuando alguien acepta · aviso si se cancela | "Comida de equipo · mañana — vie 5 dic, 14:00 · Rosetta" |
 
 - Cada agente recibe **solo** avisos de sus viajes (`sold_trips.created_by`), igual que en el CRM.
 - Cada categoría se puede apagar en **Más → Configuración → Notificaciones**. Ahí también hay un botón para mandar una notificación de prueba.
-- Al tocar una notificación, la app abre el viaje o la pantalla correspondiente.
-- El resumen diario corre a las **9:00 (hora de CDMX)**. Nunca repite un aviso, aunque el proceso corra dos veces.
+- Al tocar una notificación, la app abre el viaje, las comisiones o los eventos.
+- Horarios:
+  - El resumen diario corre a las **9:00 (hora de CDMX)**.
+  - Los recordatorios de eventos se revisan **cada hora**.
+  - Nunca se repite un aviso.
+
+### Eventos del equipo (nuevo)
+- Cualquier agente crea un evento desde **Más → Eventos del equipo**: qué es, fecha y hora, lugar, a quién invita y cuándo recordar.
+- Las invitadas responden "Voy" o "No puedo". Los eventos aceptados aparecen en su **Agenda**.
+- Tablas nuevas `team_events` y `team_event_invites` (`proposals/002_team_events.sql`). Se usan solo a través de la función `team-events`, que exige la sesión de Clerk.
 
 ## Arquitectura
 ```
+App (iPhone) ──sesión Clerk──▶ team-events ──▶ team_events / team_event_invites (+ push de invitación)
 App (iPhone) ──token APNs + sesión Clerk──▶ push-register ──▶ push_devices
                                                     (verifica Clerk; el correo sale del token)
 
 CRM / app cambian datos ──webhook──▶ push-dispatch?mode=event ─┐
-pg_cron 9:00 CDMX ─────────────────▶ push-dispatch?mode=daily ─┴▶ APNs (Apple) ──▶ iPhone
+pg_cron 9:00 CDMX ─────────────────▶ push-dispatch?mode=daily ─┤
+pg_cron cada hora ─────────────────▶ push-dispatch?mode=hourly ┴▶ APNs (Apple) ──▶ iPhone
                                          └▶ push_log (anti-duplicados)
 ```
 - Archivos:
@@ -44,7 +54,7 @@ pg_cron 9:00 CDMX ─────────────────▶ push-di
    - Keys → **+** → marcar *Apple Push Notifications service (APNs)* → descargar `AuthKey_XXXXXX.p8` (solo se puede descargar una vez).
    - Anotar el **Key ID** y el **Team ID**.
 2. **Supabase de staging** (con tu autorización):
-   - Ejecutar `mobile/supabase/proposals/001_push_notifications.sql` (crea 2 tablas nuevas; no modifica las existentes).
+   - Ejecutar `001_push_notifications.sql` y `002_team_events.sql` de `mobile/supabase/proposals/` (crean 4 tablas nuevas; no modifican las existentes).
    - Secretos:
      ```
      supabase secrets set --project-ref <STAGING> \
@@ -56,6 +66,7 @@ pg_cron 9:00 CDMX ─────────────────▶ push-di
      ```
      supabase functions deploy push-register --project-ref <STAGING> --no-verify-jwt
      supabase functions deploy push-dispatch --project-ref <STAGING> --no-verify-jwt
+     supabase functions deploy team-events   --project-ref <STAGING> --no-verify-jwt
      ```
      (`--no-verify-jwt` porque la sesión es de Clerk y se verifica dentro de la función.)
    - Activar los disparadores y el cron: son las secciones comentadas del mismo SQL.

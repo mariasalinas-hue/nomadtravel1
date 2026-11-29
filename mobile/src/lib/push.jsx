@@ -15,10 +15,11 @@ import { isNative } from '@m/lib/platform';
 
 export const PUSH_CATEGORIES = [
   { key: 'pagos_proveedor', label: 'Pagos a proveedores', hint: '3 días antes y el día que vencen' },
-  { key: 'salidas', label: 'Salidas de clientes', hint: '2 días antes del viaje' },
+  { key: 'salidas', label: 'Salidas de clientes', hint: '1 mes, 15 días, 1 semana y 2 días antes' },
   { key: 'pagos_cliente', label: 'Pagos de clientes', hint: 'Cobros que vencen mañana y pagos confirmados' },
-  { key: 'comisiones', label: 'Comisiones', hint: 'Cuando admin confirma o te paga una comisión' },
+  { key: 'comisiones', label: 'Comisiones', hint: 'Por cobrar al terminar el viaje, llegó a la agencia y pagada' },
   { key: 'recordatorios', label: 'Recordatorios de viaje', hint: 'Cuando se activa una etapa del checklist' },
+  { key: 'eventos', label: 'Eventos del equipo', hint: 'Invitaciones y recordatorios de comidas, juntas, etc.' },
 ];
 
 const TOKEN_KEY = 'nomad_push_token';

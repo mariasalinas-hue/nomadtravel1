@@ -28,6 +28,7 @@ const SuppliersScreen = lazy(() => import('@m/screens/more/SuppliersScreen'));
 const SupplierDetailScreen = lazy(() => import('@m/screens/more/SupplierDetailScreen'));
 const CredentialsScreen = lazy(() => import('@m/screens/more/CredentialsScreen'));
 const TasksScreen = lazy(() => import('@m/screens/more/TasksScreen'));
+const EventsScreen = lazy(() => import('@m/screens/more/EventsScreen'));
 const SettingsScreen = lazy(() => import('@m/screens/more/SettingsScreen'));
 const AskScreen = lazy(() => import('@m/screens/AskScreen'));
 
@@ -83,6 +84,7 @@ function AuthedApp() {
           </Route>
           <Route path="mas/credenciales" element={<CredentialsScreen />} />
           <Route path="mas/tareas" element={<TasksScreen />} />
+          <Route path="mas/eventos" element={<EventsScreen />} />
           <Route path="mas/ajustes" element={<SettingsScreen />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

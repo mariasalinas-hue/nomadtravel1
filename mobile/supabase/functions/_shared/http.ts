@@ -17,5 +17,5 @@ export const admin = () =>
   });
 
 // Categorías que la agente puede activar/desactivar en la app
-export const CATEGORIES = ['pagos_proveedor', 'salidas', 'pagos_cliente', 'comisiones', 'recordatorios'] as const;
+export const CATEGORIES = ['pagos_proveedor', 'salidas', 'pagos_cliente', 'comisiones', 'recordatorios', 'eventos'] as const;
 export type Category = (typeof CATEGORIES)[number];

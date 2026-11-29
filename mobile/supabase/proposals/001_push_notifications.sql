@@ -1,6 +1,7 @@
 -- ════════════════════════════════════════════════════════════════════════════
 -- PROPUESTA — Notificaciones push de Nomad App
--- Estado: NO APLICADA. Requiere autorización. Aplicar PRIMERO en staging.
+-- Estado: autorizada para el ambiente de PRUEBAS (staging). No aplicar en producción
+-- sin una nueva autorización.
 --
 -- Qué agrega (solo tablas nuevas; no modifica ninguna tabla existente del CRM):
 --   • push_devices : iPhones/iPads registrados por agente + preferencias por categoría

@@ -3,9 +3,10 @@
 import React, { useMemo, useState } from 'react';
 import { startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval, isSameMonth, isSameDay, addMonths, format, isToday } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { ChevronLeft, ChevronRight, PlaneTakeoff, PlaneLanding, CircleDollarSign, Receipt, Plane, CalendarDays } from 'lucide-react';
+import { ChevronLeft, ChevronRight, PlaneTakeoff, PlaneLanding, CircleDollarSign, Receipt, Plane, CalendarDays, CalendarHeart } from 'lucide-react';
 import { Screen, Segmented, List, Row, Empty, Skeleton, Pill } from '@m/components/ui';
 import { useMySoldTrips, useMyTrips, useMyServices, useMyPaymentPlans } from '@m/data/queries';
+import { useTeamEvents } from '@m/data/events';
 import { parseLocalDate } from '@/components/utils/dateHelpers';
 import { fmtDate, money } from '@m/lib/format';
 import { cn } from '@/lib/utils';
@@ -16,6 +17,7 @@ const KINDS = {
   pago_proveedor: { label: 'Pago a proveedor', icon: Receipt, tone: 'gold', dot: 'bg-amber-500' },
   pago_cliente: { label: 'Pago de cliente', icon: CircleDollarSign, tone: 'violet', dot: 'bg-violet-500' },
   cotizacion: { label: 'Cotización', icon: Plane, tone: 'stone', dot: 'bg-stone-400' },
+  evento: { label: 'Evento del equipo', icon: CalendarHeart, tone: 'rose', dot: 'bg-rose-500' },
 };
 
 const ymd = (d) => format(d, 'yyyy-MM-dd');
@@ -26,6 +28,7 @@ export default function AgendaScreen() {
   const [selected, setSelected] = useState(() => new Date());
   const soldQ = useMySoldTrips();
   const tripsQ = useMyTrips();
+  const teamQ = useTeamEvents();
   const servicesQ = useMyServices();
   const plansQ = useMyPaymentPlans();
 
@@ -52,8 +55,13 @@ export default function AgendaScreen() {
     (tripsQ.data || []).filter((t) => !['vendido', 'perdido'].includes(t.stage) && t.start_date).forEach((t) => {
       out.push({ id: `q-${t.id}`, date: t.start_date, kind: 'cotizacion', title: t.client_name, sub: `${t.destination || ''} · cotizando`, to: `/viajes/proceso/${t.id}` });
     });
+    // Eventos del equipo a los que la agente va (o aún no responde)
+    (teamQ.data || []).filter((e) => !e.is_cancelled && e.my_status !== 'rechazada').forEach((e) => {
+      const d = new Date(e.starts_at);
+      out.push({ id: `e-${e.id}`, date: format(d, 'yyyy-MM-dd'), kind: 'evento', title: e.title, sub: `${format(d, 'HH:mm')}${e.location ? ` · ${e.location}` : ''}${e.my_status === 'pendiente' ? ' · por responder' : ''}`, to: '/mas/eventos' });
+    });
     return out.map((e) => ({ ...e, d: parseLocalDate(e.date) })).filter((e) => e.d).sort((a, b) => a.d - b.d);
-  }, [soldQ.data, tripsQ.data, servicesQ.data, plansQ.data]);
+  }, [soldQ.data, tripsQ.data, servicesQ.data, plansQ.data, teamQ.data]);
 
   const byDay = useMemo(() => {
     const m = {};
