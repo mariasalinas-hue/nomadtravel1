@@ -68,3 +68,10 @@ This is **Nomad Travel**, a luxury-travel-agency CRM. Spanish is the primary UI 
 - `VITE_BASE44_APP_ID`, `VITE_BASE44_BACKEND_URL` — used by the Base44 client.
 - `VITE_DEV_MODE=true` — short-circuits Base44 calls to mocks (does not affect Supabase).
 - `SUPABASE_SERVICE_ROLE_KEY` — server-side only, used by the import scripts in `scripts/` and Edge Functions; never reference from `src/`.
+
+## Nomad App (móvil)
+
+La app de iPhone/iPad vive en `mobile/` (Capacitor + build de Vite independiente) en la rama `nomad-mobile-app`.
+Reutiliza `src/` por import (alias `@/`), así que **renombrar o mover** `src/api/supabaseClient.js`, `src/pages/SoldTripDetail/hooks/*`,
+`src/components/utils/*`, `src/hooks/useServiceDropdownOptions.js` o `src/components/soldtrips/ServiceForm.jsx` afecta a la app.
+Reglas y comandos: `mobile/CLAUDE.md`. Nunca hacer merge de `nomad-mobile-app` a `main` sin autorización.
