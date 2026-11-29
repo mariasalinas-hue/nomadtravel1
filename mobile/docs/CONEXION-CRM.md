@@ -51,18 +51,22 @@ Todos los cálculos (ventas, comisiones, saldos, recordatorios) usan el código 
 - La app no tiene suplantación ni vista de administración. **Si entra una administradora, ve solo los registros creados con su propio correo.**
 - Credenciales de proveedores: la app no las guarda en el dispositivo.
 
-## Cómo abrirla con datos reales (sin infraestructura nueva)
-Propuesta: usar el **mismo proyecto de Vercel** del CRM y asignarle un **subdominio a la rama de Nomad App**
-(Vercel → Settings → Domains → `app.<dominio-del-crm>` → Git Branch: `nomad-mobile-app`).
-- Ventajas:
-  - Reutiliza las variables `VITE_SUPABASE_*` y `VITE_CLERK_PUBLISHABLE_KEY` que ya están en Vercel.
-  - Clerk de producción funciona en subdominios.
-  - El acceso queda protegido por el inicio de sesión de Clerk con las cuentas reales.
-- Requiere:
-  - Que esa rama compile la app móvil en lugar del CRM, mediante un `vercel.json` que solo aplique en la rama `nomad-mobile-app` con un candado por nombre de rama, de modo que `main` siga compilando el CRM.
-  - Un registro DNS del subdominio.
-  - Tu autorización, porque toca la configuración de Vercel.
-- Producción (`main`) no cambia.
+## Cómo abrirla con datos reales: `app.nomadtravelcrm.com` (autorizado)
+- Mismo proyecto de Vercel del CRM (`nomadtravel1`, plan Hobby). Sin proyecto ni costo nuevo.
+- Clerk es de producción (`pk_live_`): funciona en subdominios de `nomadtravelcrm.com` con las cuentas reales.
+- Las variables `VITE_SUPABASE_*` y `VITE_CLERK_PUBLISHABLE_KEY` ya aplican a "Production and Preview", así que se reutilizan tal cual.
+- `vercel.json` → `buildCommand: sh mobile/scripts/vercel-build.sh`, con **candado por rama**:
+  - `nomad-mobile-app` y `claude/nomad-mobile-app*` → app móvil en **solo lectura** (forzado en el script).
+  - Cualquier otra rama, **incluida `main`** → `npm run build`, el CRM exactamente igual que antes.
+  - Verificado localmente: `main` y una rama sin nombre compilan el CRM; la rama de la app compila la app con el candado y sin datos demo.
+
+### Pasos en Vercel (los hace la dueña del proyecto)
+1. Vercel → proyecto **nomadtravel1** → **Settings → Domains → Add Domain**.
+2. Escribir `app.nomadtravelcrm.com` → elegir el ambiente **Preview** → **Git Branch:** `claude/nomad-mobile-app-init-7cc358`.
+   (Cuando el trabajo pase a la rama `nomad-mobile-app`, se cambia aquí la rama.)
+3. Si Vercel pide un registro DNS: `CNAME app → cname.vercel-dns.com`. Si el dominio usa los nameservers de Vercel, se configura solo.
+4. **Deployments**: esperar a que el último despliegue de esa rama diga **Ready**.
+5. Abrir `https://app.nomadtravelcrm.com` en el iPhone. Si aparece un inicio de sesión de **Vercel**, es la protección de previews (normal): entrar con la cuenta de Vercel. Luego entra el de Clerk con la cuenta del CRM.
 
 ## Fase 2 — Crear y editar (después de validar)
 Cambiar `VITE_MOBILE_READONLY=false` para esa rama. Las escrituras usan las mismas funciones del CRM:

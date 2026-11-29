@@ -1,5 +1,5 @@
 {
-  "buildCommand": "npm run build",
+  "buildCommand": "sh mobile/scripts/vercel-build.sh",
   "devCommand": "npm run dev",
   "installCommand": "npm install",
   "framework": null,
