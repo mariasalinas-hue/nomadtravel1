@@ -74,7 +74,7 @@ pg_cron cada hora ─────────────────▶ push-di
 4. Probar 1–2 semanas en staging. Después se repite en producción, **solo con tu autorización**.
 
 ## Decisiones y límites
-- **Pantalla bloqueada:** los avisos muestran nombre del cliente y montos. Si prefieres más privacidad, se pueden mandar genéricos (por ejemplo "Tienes un pago por vencer") sin cambiar nada más.
+- **Pantalla bloqueada:** decidido, los avisos muestran nombre del cliente y montos (confirmado por la dueña del proyecto).
 - Los disparadores en `trip_services` y `client_payments` solo **leen** el cambio y llaman a la función; no modifican datos del CRM. Aun así, son un cambio en la base y requieren tu visto bueno.
 - Si Apple rechaza un envío, ese aviso no se reintenta (queda registrado en `push_log`). Los tokens inválidos, por ejemplo de una app desinstalada, se desactivan solos.
 - **Android y web push:** fuera de alcance (v1 es solo iOS).
