@@ -1,0 +1,68 @@
+@import '@fontsource-variable/montserrat';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Nomad App — sistema de diseño.
+   Verde Nomad #2E442A · Montserrat · fondos blancos/neutros/verdes suaves. */
+@layer base {
+  :root {
+    --background: 90 11% 97%;      /* #F7F8F6 */
+    --foreground: 105 6% 10%;      /* #1A1C19 */
+    --card: 0 0% 100%;
+    --card-foreground: 105 6% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 105 6% 10%;
+    --primary: 111 24% 22%;        /* #2E442A */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 105 16% 94%;
+    --secondary-foreground: 111 24% 22%;
+    --muted: 100 10% 95%;
+    --muted-foreground: 105 4% 37%;
+    --accent: 105 16% 93%;
+    --accent-foreground: 111 24% 22%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 100 10% 91%;
+    --input: 100 10% 88%;
+    --ring: 111 24% 30%;
+    --radius: 0.875rem;
+
+    --tabbar-h: 64px;
+    --kb: 0px;
+    --sat: env(safe-area-inset-top);
+    --sab: env(safe-area-inset-bottom);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    background: hsl(var(--background));
+  }
+
+  body {
+    @apply bg-canvas text-ink font-sans antialiased;
+    overscroll-behavior-y: none;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: 'tnum' 1, 'lnum' 1;
+  }
+
+  /* iOS hace zoom en inputs < 16px: los campos usan 16px */
+  input, select, textarea { font-size: 16px; }
+  button { -webkit-user-select: none; user-select: none; }
+
+  /* Evitar que el teclado tape el campo enfocado */
+  input:focus, textarea:focus, select:focus { scroll-margin-bottom: calc(var(--kb) + 96px); }
+}
+
+@layer components {
+  .pressable { @apply transition-transform duration-100 active:scale-[0.98]; }
+  .hairline { border-color: hsl(var(--border)); }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { scrollbar-width: none; }
+  .num { font-variant-numeric: tabular-nums; }
+}
+
+/* Pantallas con teclado abierto: ocultar barra inferior para ganar espacio */
+.kb-open .hide-on-kb { display: none !important; }
