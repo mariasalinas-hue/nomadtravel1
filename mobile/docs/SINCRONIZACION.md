@@ -47,7 +47,7 @@ Estas reglas viven *dentro de componentes* en el CRM y no se pueden importar; se
 |---|---|---|
 | `shared/logic/commissions.js` | `src/pages/Commissions.jsx` (`splitFor`, `bucketOf`, `tripFinancials`, totales, `TIERS`) | cambios de % Montecito, etapas, niveles |
 | `shared/logic/dashboard.js` | `src/pages/Dashboard.jsx`, `components/dashboard/UpcomingPayments.jsx` | fórmulas de saldo y periodos |
-| `shared/logic/services.js` | `src/components/soldtrips/ServiceForm.jsx` (`handleSubmit`) | payload, validaciones, fee YTC, nombre del servicio |
+| `shared/logic/services.js` | `src/components/soldtrips/ServiceForm.jsx` (`handleSubmit`) | payload, validaciones y nombre del servicio. **Diferencia intencional:** el fee YTC se eliminó en la app (ver `PENDIENTES-CRM.md`) |
 | `shared/logic/trips.js` | `src/pages/Trips.jsx`, `components/trips/TripForm.jsx` | etapas, creación de SoldTrip |
 | `features/reservations/serviceSchema.js` | `ServiceForm.jsx` (campos por tipo) | campos nuevos por tipo de servicio |
 

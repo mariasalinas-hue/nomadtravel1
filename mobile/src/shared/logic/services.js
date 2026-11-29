@@ -16,9 +16,11 @@ export const SERVICE_DEFAULTS = Object.freeze({
   local_amount: 0,
 });
 
-// ServiceForm.jsx:446 — fee de YTC: $5 USD por pasajero cuando el vuelo se compra vía YTC
-export const computeYtcFee = (f) =>
-  f.service_type === 'vuelo' && f.flight_consolidator === 'ytc' ? (parseInt(f.passengers) || 0) * 5 : 0;
+// Fee de YTC ($5 USD por pasajero, ServiceForm.jsx:446): REGLA ELIMINADA por decisión de la dueña
+// del proyecto (29 nov 2026: "ya no se usa"). El precio del servicio es exactamente el capturado.
+// Se conserva la función (siempre 0) para que metadata.ytc_fee quede en 0, igual que un servicio sin fee.
+// ⚠️ El CRM de escritorio todavía lo suma: hay que quitarlo también en ServiceForm.jsx (rama main).
+export const computeYtcFee = () => 0;
 
 // ServiceForm.jsx:733 / 1286 — noches calculadas
 export const nightsBetween = (from, to) => {

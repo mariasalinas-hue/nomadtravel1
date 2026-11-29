@@ -137,7 +137,7 @@ Mitigaciones ya incluidas en la app (no sustituyen al backend): sin suplantació
 - **Plan:** spike de 1–2 días en iPhone real con la instancia *development* de Clerk. Opciones si falla: (a) agregar `capacitor://localhost` a orígenes permitidos de Clerk, (b) modo de tokens sin cookies, (c) cargar la app desde un subdominio propio HTTPS. Cualquier cambio en el Clerk de producción requiere tu autorización.
 
 ### 🟡 Inconsistencias de negocio encontradas en el CRM (para tu decisión)
-1. **Vuelo + Montecito**: el CRM dice "Montecito fuerza YTC" pero al crear un vuelo nuevo con Montecito por defecto, el consolidador queda vacío (no se cobra el fee YTC de $5/pax) a menos que cambies de agencia y regreses. **La app replica el comportamiento actual del CRM** (no asigna YTC por default) hasta que se decida. ¿Cuál es la correcta?
+1. **Vuelo + Montecito (fee YTC de $5/pax)** — ✅ **Decidido (29 nov 2026): la regla se elimina.** Aplicado en Nomad App; pendiente en el CRM de escritorio (ver `PENDIENTES-CRM.md`).
 2. El Dashboard calcula "comisiones netas pendientes" con 50% fijo, mientras Mis Comisiones usa el % real de la agente.
 3. "Neto" se decide distinto en recalculos (por pago a proveedor) y en métricas del viaje (por el servicio).
 4. Dashboard decide admin por `publicMetadata.role`; el resto por lista de correos.

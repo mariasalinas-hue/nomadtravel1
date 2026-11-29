@@ -4,7 +4,7 @@
 // Reglas de negocio idénticas al Corsario (ServiceForm.jsx):
 //   • mismas claves/columnas/metadata (buildServicePayload)
 //   • mismas validaciones (precio > 0, NETO/BRUTO obligatorio)
-//   • fee YTC, nombre del servicio, fechas de inicio/fin
+//   • nombre del servicio, fechas de inicio/fin (el fee YTC de $5/pax se eliminó por decisión de la dueña)
 //   • guardado con useTripMutations → recalcula totales del viaje (soldTripRecalculations)
 // Extras móviles (no cambian reglas): autollenado desde el viaje, borrador local,
 // aviso de duplicados, recordar las últimas elecciones de agencia/tipo.
@@ -21,7 +21,7 @@ import { useTripMutations } from '@/pages/SoldTripDetail/hooks/useTripMutations'
 import { useServiceDropdownOptions } from '@/hooks/useServiceDropdownOptions';
 import { SERVICE_TYPES, BOOKED_BY, CURRENCIES, TYPE_META, RESERVATION_STATUSES, buildCatalogs, fieldsFor, providerFieldFor } from './serviceSchema';
 import FieldRenderer from './FieldRenderer';
-import { SERVICE_DEFAULTS, buildServicePayload, buildServiceName, validateService, computeYtcFee, nightsBetween, findPossibleDuplicate } from '@m/shared/logic/services';
+import { SERVICE_DEFAULTS, buildServicePayload, buildServiceName, validateService, nightsBetween, findPossibleDuplicate } from '@m/shared/logic/services';
 import { splitFor, agentRatePct } from '@m/shared/logic/commissions';
 import { buildTripPayload, soldTripFromTrip, missingForSold } from '@m/shared/logic/trips';
 import { useDraft } from '@m/lib/useDraft';
@@ -58,12 +58,12 @@ export default function NewReservationScreen() {
 }
 
 function initialFromService(s, mode) {
-  // Igual que ServiceForm al editar: base + metadata; el precio mostrado es SIN fee YTC
-  const ytc = s.metadata?.ytc_fee || s.ytc_fee || 0;
+  // Igual que ServiceForm al editar: base + metadata. Como ya no existe el fee de YTC, se muestra el
+  // precio guardado COMPLETO (si un vuelo viejo lo incluía, se conserva tal cual; no se resta nada).
   const f = {
     ...s,
     ...(s.metadata || {}),
-    total_price: Math.max(0, (s.total_price || s.price || 0) - ytc),
+    total_price: s.total_price || s.price || 0,
     local_currency: s.local_currency || s.metadata?.local_currency || 'USD',
     local_amount: s.local_amount || s.metadata?.local_amount || 0,
   };
@@ -108,7 +108,6 @@ function Wizard({ tripParam, source, mode }) {
   const schema = useMemo(() => fieldsFor(type, cat), [type, cat]);
   const provider = providerFieldFor(type, form, cat);
   const payload = useMemo(() => (tripId ? buildServicePayload(form, tripId) : null), [form, tripId]);
-  const ytcFee = computeYtcFee(form);
   const duplicate = useMemo(() => {
     if (!payload || mode === 'edit') return null;
     return findPossibleDuplicate(payload, tripData.services || []);
@@ -133,9 +132,8 @@ function Wizard({ tripParam, source, mode }) {
     if (t === 'hotel' && n) patch.nights = n;
     const cn2 = nightsBetween(patch.cruise_departure_date || form.cruise_departure_date, patch.cruise_arrival_date || form.cruise_arrival_date);
     if (t === 'crucero' && cn2) patch.cruise_nights = cn2;
-    // YTC: igual que el CRM HOY — al elegir "vuelo" con Montecito por default NO se asigna el
-    // consolidador (ni el fee de $5/pax). Solo se asigna al cambiar la agencia (setBookedBy),
-    // como en ServiceForm.jsx:1824. Pendiente de decisión de la dueña (ver AUDITORIA §6).
+    // Consolidador: igual que el CRM, se asigna al cambiar la agencia (setBookedBy, ServiceForm.jsx:1824).
+    // Ya no hay fee de YTC, así que no afecta el precio.
     const p = readPrefs()[`payment_type:${t}`];
     if (p && !form.payment_type) patch.payment_type = p;
     set((s) => ({ form: { ...s.form, ...patch }, step: 'detalles' }));
@@ -309,11 +307,11 @@ function Wizard({ tripParam, source, mode }) {
       )}
 
       {step === 'precio' && (
-        <PriceStep form={form} setForm={setForm} setField={setField} setBookedBy={setBookedBy} errors={errors} provider={provider} ytcFee={ytcFee} ratePct={ratePct} />
+        <PriceStep form={form} setForm={setForm} setField={setField} setBookedBy={setBookedBy} errors={errors} provider={provider} ratePct={ratePct} />
       )}
 
       {step === 'revision' && payload && (
-        <Review payload={payload} form={form} ytcFee={ytcFee} ratePct={ratePct} duplicate={duplicate} dupAck={dupAck} setDupAck={setDupAck} goto={goto} provider={provider} />
+        <Review payload={payload} form={form} ratePct={ratePct} duplicate={duplicate} dupAck={dupAck} setDupAck={setDupAck} goto={goto} provider={provider} />
       )}
     </Screen>
   );
@@ -406,7 +404,7 @@ function QuickSoldTripSheet({ open, onClose, onCreated, agent }) {
 
 /* ----------------------------- Paso 4: precio ----------------------------- */
 
-function PriceStep({ form, setForm, setField, setBookedBy, errors, provider, ytcFee, ratePct }) {
+function PriceStep({ form, setForm, setField, setBookedBy, errors, provider, ratePct }) {
   const total = parseFloat(form.total_price) || 0;
   const share = splitFor({ ...form, commission: parseFloat(form.commission) || 0 }, ratePct / 100);
   const pct = total > 0 ? ((parseFloat(form.commission) || 0) / total) * 100 : 0;
@@ -429,7 +427,6 @@ function PriceStep({ form, setForm, setField, setBookedBy, errors, provider, ytc
         <Field label="Precio total (USD)" required error={errors.total_price}>
           <NumberInput prefix="$" value={form.total_price || ''} onChange={(v) => setField('total_price', parseFloat(v) || 0)} error={errors.total_price} className="text-[18px] font-semibold" />
         </Field>
-        {ytcFee > 0 ? <p className="text-[12px] text-sky-700">+ {money(ytcFee, { decimals: 2 })} fee YTC ({form.passengers}p × $5) — se suma al guardar</p> : null}
       </Card>
 
       <Card className="p-4 space-y-3">
@@ -470,7 +467,7 @@ function PriceStep({ form, setForm, setField, setBookedBy, errors, provider, ytc
 
 /* ----------------------------- Paso 5: revisión ----------------------------- */
 
-function Review({ payload, form, ytcFee, ratePct, duplicate, dupAck, setDupAck, goto, provider }) {
+function Review({ payload, form, ratePct, duplicate, dupAck, setDupAck, goto, provider }) {
   const share = splitFor(payload, ratePct / 100);
   const label = (list, v) => list?.find((o) => o.value === v)?.label || v;
   return (
@@ -506,7 +503,6 @@ function Review({ payload, form, ytcFee, ratePct, duplicate, dupAck, setDupAck, 
         </div>
         <div className="divide-y divide-line">
           <KeyValue label="Precio total" value={money(payload.price, { decimals: 2 })} />
-          {ytcFee ? <KeyValue label="Incluye fee YTC" value={money(ytcFee, { decimals: 2 })} /> : null}
           <KeyValue label="Comisión" value={`${money(payload.commission, { decimals: 2 })} · ${payload.payment_type?.toUpperCase()}`} />
           <KeyValue label={`Tu parte (${ratePct}%)`} value={money(share.agent, { decimals: 2 })} />
           <KeyValue label="Agencia" value={label(BOOKED_BY, form.booked_by)} />

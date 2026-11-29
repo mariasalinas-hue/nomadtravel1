@@ -153,6 +153,7 @@ if (R >= 2) {
   clicks.vender = since(n);
 }
 let servicePost = null;
+let flightPost = null;
 if (R >= 3) await step('reservacion', async () => {
   // Captura completa de una reservación de hotel en el viaje de Ana (sld-0019)
   let n = writes.length;
@@ -168,6 +169,19 @@ if (R >= 3) await step('reservacion', async () => {
   await page.waitForTimeout(1500);
   clicks.reservacion = since(n);
   servicePost = writes.slice(n).find((w) => w.method === 'POST' && w.table === 'trip_services')?.body || null;
+  // Vuelo con Montecito y 3 pasajeros: el precio guardado debe ser EXACTAMENTE el capturado (sin fee YTC)
+  n = writes.length;
+  await page.goto(BASE + '/reserva/nueva?viaje=sld-0019', { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: /Vuelo/ }).first().click();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.locator('input[inputmode=decimal]').nth(1).fill('1000');
+  await page.locator('button[role=tab]', { hasText: 'Nomad' }).click(); // cambiar de agencia y regresar:
+  await page.locator('button[role=tab]', { hasText: 'Montecito' }).click(); // antes esto sumaba $5 × pasajero
+  await page.locator('button[role=tab]', { hasText: 'NETO' }).click();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByRole('button', { name: /Confirmar y guardar/ }).click();
+  await page.waitForTimeout(1500);
+  flightPost = writes.slice(n).find((w) => w.method === 'POST' && w.table === 'trip_services')?.body || null;
   // Cancelar un servicio existente
   n = writes.length;
   await page.goto(BASE + '/viajes/vendidos/sld-0019', { waitUntil: 'networkidle' });
@@ -254,6 +268,7 @@ if (servicePost) {
   console.log(` service_name=${servicePost.service_name} · price=${servicePost.price} · commission=${servicePost.commission} · payment_type=${servicePost.payment_type}`);
   console.log(` start_date=${servicePost.start_date} · end_date=${servicePost.end_date} · created_by=${servicePost.created_by}`);
   console.log(` metadata: hotel_name=${m.hotel_name} · check_in=${m.check_in} · check_out=${m.check_out} · nights=${m.nights} · reservation_status=${m.reservation_status} · booked_by=${m.booked_by} · ytc_fee=${m.ytc_fee}`);
+  if (flightPost) console.log(` vuelo: price=${flightPost.price} · pasajeros=${flightPost.metadata?.passengers} · booked_by=${flightPost.metadata?.booked_by} · consolidador=${flightPost.metadata?.flight_consolidator} · ytc_fee=${flightPost.metadata?.ytc_fee}`);
   console.log(` metadata sin campos base duplicados: ${['price', 'commission', 'total_price', 'notes', 'service_type', 'sold_trip_id'].every((k) => !(k in m)) ? 'sí ✓' : 'NO ✖'}`);
 }
 
@@ -272,6 +287,8 @@ if (R >= 3) {
   flows.push(['datos de la reservación', !!servicePost && servicePost.price === 2500 && servicePost.commission === 250 && servicePost.payment_type === 'bruto'
     && servicePost.service_name === 'Hotel Prueba Automatizada' && servicePost.start_date === trip.start_date && servicePost.end_date === trip.end_date
     && servicePost.metadata?.reservation_status === 'reservado' && servicePost.metadata?.ytc_fee === 0 && !('price' in (servicePost.metadata || {}))]);
+  flows.push(['vuelo Montecito sin fee YTC (precio = capturado)', !!flightPost && flightPost.price === 1000 && flightPost.metadata?.ytc_fee === 0
+    && flightPost.metadata?.flight_consolidator === 'ytc' && flightPost.metadata?.booked_by === 'montecito' && Number(flightPost.metadata?.passengers) === 3]);
   flows.push(['cancelar servicio + recálculo', clicks.cancelar?.length === 2 && clicks.cancelar[0] === 'PATCH trip_services {metadata,reservation_status}' && clicks.cancelar[1] === 'PATCH sold_trips {total_commission,total_price}']);
 }
 if (flows.length) {

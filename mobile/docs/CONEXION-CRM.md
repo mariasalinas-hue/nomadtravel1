@@ -92,7 +92,7 @@ Equivalencia de la fase 2c con el CRM (captura completa sobre la URL falsa):
 - **Nueva reservación:** `POST trip_services` con las columnas exactas de `ServiceForm.handleSubmit` (service_type, service_name, sold_trip_id, price, commission, payment_type, notes, payment_date, start_date, end_date, metadata) + `created_by` de `useTripMutations`. Después, `PATCH sold_trips {total_price, total_commission}`, el recálculo de `updateSoldTripTotalsFromServices`.
 - **Metadata:** los campos del tipo de servicio, `reservation_status: reservado`, `ytc_fee` y nada de campos base duplicados.
 - **Cancelar servicio:** `PATCH trip_services {reservation_status, metadata}` y el mismo recálculo, que excluye los cancelados.
-- **YTC:** igual que el CRM hoy. Con Montecito por default no se asigna consolidador ni fee; solo al cambiar de agencia. Pendiente de decisión (AUDITORIA §6).
+- **YTC:** el cargo de $5 por pasajero **se eliminó** por decisión de la dueña. El precio guardado es exactamente el capturado; el consolidador se sigue registrando. Pendiente de aplicarlo en el CRM de escritorio (`PENDIENTES-CRM.md`).
 
 Verificación (`npm run mobile:check-readonly`, sin tocar producción):
 - **Fase none:** 17/17 escrituras bloqueadas.
