@@ -1,10 +1,11 @@
 // Mis comisiones — mismas etapas, % y totales que src/pages/Commissions.jsx (vista agente).
 import { can } from '@m/lib/mode';
+import { useChecklistActions } from '@m/data/checklist';
 import React, { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Wallet, CheckCircle2, Undo2 } from 'lucide-react';
-import { Screen, Section, Stat, Chips, List, Row, Pill, Empty, Skeleton, ErrorState, Sheet, KeyValue, Button, Card, friendlyError } from '@m/components/ui';
+import { Screen, Section, Stat, Chips, List, Row, Pill, Empty, Skeleton, ErrorState, Sheet, KeyValue, Button, Card, CheckButton, friendlyError } from '@m/components/ui';
 import { useMyServices, useMySoldTrips, useMyUserRecord, supabaseAPI } from '@m/data/queries';
 import { commissionSummary, agentRatePct, splitFor, BUCKETS, paidToAgencyPatch, undoPaidToAgencyPatch } from '@m/shared/logic/commissions';
 import { SERVICE_ICONS, SERVICE_LABELS } from '@/pages/SoldTripDetail/constants/serviceConstants';
@@ -24,6 +25,7 @@ export default function CommissionsScreen() {
   const [period, setPeriod] = useState('todo');
   const [open, setOpen] = useState(null);
   const ratePct = agentRatePct(userRecord);
+  const checklist = useChecklistActions();
 
   const services = servicesQ.data ?? EMPTY;
   const soldTrips = soldQ.data ?? EMPTY;
@@ -69,7 +71,7 @@ export default function CommissionsScreen() {
 
       <Section title="Etapa">
         <Chips value={bucket} onChange={setBucket} options={BUCKETS.map((b) => ({ value: b.key, label: `${b.label} ${sum.buckets[b.key]?.length || 0}` }))} />
-        <p className="text-[12px] text-ink-3 mt-2 px-1">{BUCKETS.find((b) => b.key === bucket)?.hint}</p>
+        <p className="text-[12px] text-ink-3 mt-2 px-1">{BUCKETS.find((b) => b.key === bucket)?.hint}{bucket === 'por_cobrar' && can('commissionReport') ? ' · Palomea ✓ cuando el proveedor pague.' : ''}</p>
       </Section>
       <div className="mt-3">
         <Chips value={period} onChange={setPeriod} options={[{ value: 'todo', label: 'Todo' }, { value: 'mes', label: 'Este mes' }, { value: 'anio', label: 'Este año' }, { value: 'anterior', label: 'Año anterior' }]} />
@@ -83,16 +85,22 @@ export default function CommissionsScreen() {
             {list.map((s) => {
               const t = sum.tripsMap[s.sold_trip_id];
               const Icon = SERVICE_ICONS[s.service_type] || Wallet;
+              // Palomita rápida: en "Por cobrar" reporta que el proveedor pagó; en "Pagadas a agencia" la deshace
+              const quick = (bucket === 'por_cobrar' || bucket === 'pagadas_agencia') && can('commissionReport');
               return (
+                <div key={s.id} className="flex items-center pl-3">
+                  {quick ? <CheckButton checked={bucket === 'pagadas_agencia'} busy={checklist.pending === s.id} onToggle={() => checklist.toggleCommission(s)} label={bucket === 'por_cobrar' ? 'El proveedor ya pagó a la agencia' : 'Deshacer reporte'} /> : null}
+                  <div className="flex-1 min-w-0">
                 <Row
-                  key={s.id}
                   onClick={() => setOpen(s)}
-                  icon={Icon}
+                  icon={quick ? undefined : Icon}
                   title={s.service_name}
                   subtitle={`${t?.client_name || ''} · ${fmtRange(t?.start_date, t?.end_date)}`}
                   meta={<span className="flex gap-1"><Pill tone={BUCKET_TONE[bucket]}>{BUCKETS.find((b) => b.key === bucket)?.label}</Pill>{s.payment_type ? <Pill tone="stone">{s.payment_type.toUpperCase()}</Pill> : <Pill tone="red">Sin tipo</Pill>}</span>}
                   right={<div><div className="text-[15px] font-semibold num">{money(splitFor(s, sum.RATE).agent)}</div><div className="text-[11px] text-ink-3 num">de {money(s.commission)}</div></div>}
                 />
+                  </div>
+                </div>
               );
             })}
           </List>

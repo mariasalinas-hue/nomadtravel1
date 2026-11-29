@@ -3,7 +3,7 @@
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Loader2, AlertCircle, RefreshCw, Search, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Loader2, AlertCircle, RefreshCw, Search, X, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { initials } from '@m/lib/format';
 
@@ -431,6 +431,24 @@ export function Switch({ checked, onChange, disabled, label }) {
       className={cn('relative w-[51px] h-[31px] rounded-full transition-colors shrink-0 disabled:opacity-40', checked ? 'bg-nomad' : 'bg-line')}
     >
       <span className={cn('absolute top-[2px] left-[2px] w-[27px] h-[27px] rounded-full bg-white shadow transition-transform', checked && 'translate-x-5')} />
+    </button>
+  );
+}
+
+/** Círculo para palomear un pendiente (área táctil de 44px). */
+export function CheckButton({ checked, onToggle, disabled, label = 'Marcar como hecho', busy }) {
+  return (
+    <button
+      type="button"
+      onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (!disabled && !busy) onToggle(); }}
+      disabled={disabled}
+      aria-pressed={!!checked}
+      aria-label={label}
+      className="h-11 w-11 -ml-1 flex items-center justify-center shrink-0 disabled:opacity-40"
+    >
+      <span className={cn('w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors', checked ? 'bg-nomad border-nomad text-white' : 'border-ink-3/50 bg-white', busy && 'animate-pulse')}>
+        {checked ? <Check className="w-4 h-4" strokeWidth={3} /> : null}
+      </span>
     </button>
   );
 }

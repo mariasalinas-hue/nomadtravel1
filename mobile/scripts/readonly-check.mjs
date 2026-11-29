@@ -107,8 +107,8 @@ if (LEVEL === '2a') {
   clicks.recordatorio = writes.slice(before).map((w) => `${w.method} ${w.table} {${w.keys.join(',')}}`);
   const before2 = writes.length;
   await page.goto(BASE + '/mas/comisiones', { waitUntil: 'networkidle' });
-  await page.locator('main button').filter({ hasText: 'One&Only Palmilla' }).first().click();
-  await page.getByRole('button', { name: /El proveedor ya pagó/ }).click();
+  // Palomita rápida de la fila (reporta "el proveedor pagó a la agencia")
+  await page.locator('div.flex.items-center.pl-3', { hasText: 'One&Only Palmilla' }).getByRole('button', { name: 'El proveedor ya pagó a la agencia' }).click();
   await page.waitForTimeout(800);
   clicks.comision = writes.slice(before2).map((w) => `${w.method} ${w.table} {${w.keys.join(',')}}`);
 }

@@ -2,10 +2,11 @@
 // Los números se calculan con las MISMAS reglas que src/pages/Dashboard.jsx
 // (ver @m/shared/logic/dashboard.js) y Commissions.jsx (commissions.js).
 import { can } from '@m/lib/mode';
+import { useChecklistActions } from '@m/data/checklist';
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Sparkles, Plus, UserPlus, Plane, CalendarDays, ChevronRight, AlertTriangle, PlaneTakeoff, BellRing, CircleDollarSign } from 'lucide-react';
-import { Screen, Section, Stat, List, Row, Card, Skeleton, ErrorState, Pill, IconButton, Empty } from '@m/components/ui';
+import { Screen, Section, Stat, List, Row, Card, Skeleton, ErrorState, Pill, IconButton, Empty, CheckButton } from '@m/components/ui';
 import { useAgent, useMySoldTrips, useMyTrips, useMyClients, useMyServices, useMyClientPayments, useMySupplierPayments, useMyUserRecord, useMyTripReminders } from '@m/data/queries';
 import { periodStats, periodLabel, availableYears, MONTHS, clientsWithBalance, upcomingSupplierPayments, upcomingDepartures, activeTrips, accountBalance } from '@m/shared/logic/dashboard';
 import { commissionSummary, agentRatePct } from '@m/shared/logic/commissions';
@@ -31,6 +32,7 @@ export default function HomeScreen() {
   const spQ = useMySupplierPayments();
   const remQ = useMyTripReminders();
   const { data: userRecord } = useMyUserRecord();
+  const checklist = useChecklistActions();
 
   const soldTrips = soldQ.data ?? EMPTY;
   const trips = tripsQ.data ?? EMPTY;
@@ -175,7 +177,12 @@ export default function HomeScreen() {
         ) : (
           <List>
             {pendingReminders.slice(0, 4).map((r) => (
-              <Row key={r.id} to={`/viajes/vendidos/${r.sold_trip_id}`} icon={BellRing} iconTone="violet" title={r.task} subtitle={`${r.trip.client_name} · ${TIMELINE_REMINDERS[r.timeline_period]?.label || r.timeline_period}`} />
+              <div key={r.id} className="flex items-center pl-3">
+                {can('reminders') ? <CheckButton checked={!!r.completed} busy={checklist.pending === r.id} onToggle={() => checklist.toggleReminder(r)} /> : null}
+                <div className="flex-1 min-w-0">
+                  <Row to={`/viajes/vendidos/${r.sold_trip_id}`} icon={can('reminders') ? undefined : BellRing} iconTone="violet" title={r.task} subtitle={`${r.trip.client_name} · ${TIMELINE_REMINDERS[r.timeline_period]?.label || r.timeline_period}`} />
+                </div>
+              </div>
             ))}
           </List>
         )}
