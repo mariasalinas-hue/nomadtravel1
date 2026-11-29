@@ -1,0 +1,21 @@
+{
+  "name": "nomad-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Nomad App (iOS) — proyecto Capacitor. Las dependencias se instalan en la raíz del repo (npm install allí); aquí solo se declaran para que Capacitor detecte los plugins nativos. No correr npm install en esta carpeta.",
+  "type": "module",
+  "dependencies": {
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/browser": "^8.0.5",
+    "@capacitor/clipboard": "^8.0.1",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/haptics": "^8.0.2",
+    "@capacitor/keyboard": "^8.0.6",
+    "@capacitor/splash-screen": "^8.0.2",
+    "@capacitor/status-bar": "^8.0.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.3",
+    "@capacitor/ios": "^8.6.3"
+  }
+}

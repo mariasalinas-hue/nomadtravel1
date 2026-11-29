@@ -1,0 +1,71 @@
+// Nomad App (móvil) — configuración de Vite INDEPENDIENTE del CRM de escritorio.
+//
+// - El CRM de escritorio sigue usando /vite.config.js + /index.html -> /dist (Vercel).
+// - La app móvil usa este archivo + /mobile/index.html -> /mobile/dist (Capacitor).
+// - Reutiliza el código del CRM vía el alias "@/..." (apunta a /src).
+//
+// Modos de datos (VITE_MOBILE_DATA):
+//   "mock"     -> datos ficticios en memoria/localStorage. NO toca Supabase ni Clerk.
+//   "supabase" -> Supabase + Clerk reales (usa las variables del .env del ambiente).
+//
+// En modo mock se redirigen (alias) algunos módulos compartidos a "dobles" de prueba,
+// para que la lógica reutilizada del CRM (recalculos, hooks) funcione sin backend.
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { defineConfig, loadEnv } from 'vite';
+import react from '@vitejs/plugin-react';
+import tailwind from 'tailwindcss';
+import autoprefixer from 'autoprefixer';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const repoRoot = path.resolve(here, '..');
+const m = (p) => path.resolve(here, 'src', p);
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, repoRoot, 'VITE_');
+  const dataMode = env.VITE_MOBILE_DATA || (mode === 'production' ? 'supabase' : 'mock');
+  const isMock = dataMode === 'mock';
+
+  // Orden importa: los alias exactos van antes que el genérico "@".
+  const alias = [
+    // Sin herramientas de suplantación en móvil: SpoofContext siempre devuelve el usuario real.
+    { find: /^@\/contexts\/SpoofContext(\.jsx)?$/, replacement: m('dev/noSpoof.jsx') },
+    // Algunas páginas del CRM leen ViewModeContext de Layout; en móvil siempre es vista de agente.
+    { find: /^@\/Layout(\.jsx)?$/, replacement: m('dev/layoutShim.jsx') },
+    ...(isMock
+      ? [
+          { find: /^@\/api\/supabaseClient(\.js)?$/, replacement: m('data/mockSupabase.js') },
+          { find: /^@clerk\/clerk-react$/, replacement: m('dev/clerkMock.jsx') },
+        ]
+      : []),
+    // Base44 no se usa en móvil; si algún módulo compartido lo importa, recibe un stub inofensivo.
+    { find: /^@\/api\/base44Client(\.js)?$/, replacement: m('dev/base44Stub.js') },
+    { find: '@m', replacement: path.resolve(here, 'src') },
+    { find: '@', replacement: path.resolve(repoRoot, 'src') },
+  ];
+
+  return {
+    root: here,
+    envDir: repoRoot,
+    base: '/', // Capacitor sirve la app desde la raíz (capacitor://localhost/), igual que el preview web
+    publicDir: path.resolve(here, 'public'),
+    plugins: [react()],
+    resolve: { alias },
+    define: {
+      __NOMAD_DATA_MODE__: JSON.stringify(dataMode),
+      __NOMAD_APP_VERSION__: JSON.stringify(process.env.npm_package_version || '0.1.0'),
+    },
+    css: {
+      postcss: {
+        plugins: [tailwind({ config: path.resolve(here, 'tailwind.config.cjs') }), autoprefixer()],
+      },
+    },
+    server: { port: 5174, host: true },
+    preview: { port: 4174, host: true },
+    build: {
+      outDir: path.resolve(here, 'dist'),
+      emptyOutDir: true,
+      chunkSizeWarningLimit: 1200,
+    },
+  };
+});
