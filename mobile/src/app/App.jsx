@@ -1,0 +1,112 @@
+import React, { Suspense, lazy } from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useUser } from '@clerk/clerk-react';
+import { Toaster } from 'sonner';
+import { useEnsureAgentProfile } from '@/hooks/useEnsureAgentProfile';
+import ErrorBoundary from '@/components/ui/ErrorBoundary';
+import AppShell from '@m/app/AppShell';
+import LoginScreen from '@m/screens/LoginScreen';
+import HomeScreen from '@m/screens/HomeScreen';
+import { Spinner } from '@m/components/ui';
+
+// Pantallas secundarias en chunks separados: el arranque solo carga Inicio.
+const ClientsScreen = lazy(() => import('@m/screens/clients/ClientsScreen'));
+const ClientDetailScreen = lazy(() => import('@m/screens/clients/ClientDetailScreen'));
+const ClientFormScreen = lazy(() => import('@m/screens/clients/ClientFormScreen'));
+const TripsScreen = lazy(() => import('@m/screens/trips/TripsScreen'));
+const TripDetailScreen = lazy(() => import('@m/screens/trips/TripDetailScreen'));
+const TripFormScreen = lazy(() => import('@m/screens/trips/TripFormScreen'));
+const SoldTripDetailScreen = lazy(() => import('@m/screens/trips/SoldTripDetailScreen'));
+const NewReservationScreen = lazy(() => import('@m/features/reservations/NewReservationScreen'));
+const AgendaScreen = lazy(() => import('@m/screens/AgendaScreen'));
+const MoreScreen = lazy(() => import('@m/screens/more/MoreScreen'));
+const CommissionsScreen = lazy(() => import('@m/screens/more/CommissionsScreen'));
+const StatsScreen = lazy(() => import('@m/screens/more/StatsScreen'));
+const SuppliersScreen = lazy(() => import('@m/screens/more/SuppliersScreen'));
+const SupplierDetailScreen = lazy(() => import('@m/screens/more/SupplierDetailScreen'));
+const CredentialsScreen = lazy(() => import('@m/screens/more/CredentialsScreen'));
+const TasksScreen = lazy(() => import('@m/screens/more/TasksScreen'));
+const SettingsScreen = lazy(() => import('@m/screens/more/SettingsScreen'));
+const AskScreen = lazy(() => import('@m/screens/AskScreen'));
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: { refetchOnWindowFocus: true, retry: 1, staleTime: 30_000 },
+    mutations: { retry: 0 }, // nunca reintentar escrituras a ciegas: evita duplicados
+  },
+});
+
+function Loading() {
+  return (
+    <div className="min-h-[60vh] flex items-center justify-center">
+      <Spinner className="w-7 h-7" />
+    </div>
+  );
+}
+
+function AuthedApp() {
+  useEnsureAgentProfile(); // misma auto-alta de agente que el CRM
+  return (
+    <Suspense fallback={<Loading />}>
+      <Routes>
+        <Route element={<AppShell />}>
+          <Route index element={<HomeScreen />} />
+
+          <Route path="clientes" element={<ClientsScreen />}>
+            <Route path=":id" element={<ClientDetailScreen />} />
+          </Route>
+          <Route path="clientes/nuevo" element={<ClientFormScreen />} />
+          <Route path="clientes/:id/editar" element={<ClientFormScreen />} />
+
+          <Route path="viajes" element={<TripsScreen />}>
+            <Route path="proceso/:id" element={<TripDetailScreen />} />
+            <Route path="vendidos/:id" element={<SoldTripDetailScreen />} />
+          </Route>
+          <Route path="viajes/proceso/nuevo" element={<TripFormScreen />} />
+          <Route path="viajes/proceso/:id/editar" element={<TripFormScreen />} />
+
+          <Route path="reserva/nueva" element={<NewReservationScreen />} />
+          <Route path="agenda" element={<AgendaScreen />} />
+          <Route path="ask" element={<AskScreen />} />
+
+          <Route path="mas" element={<MoreScreen />} />
+          <Route path="mas/comisiones" element={<CommissionsScreen />} />
+          <Route path="mas/estadisticas" element={<StatsScreen />} />
+          <Route path="mas/proveedores" element={<SuppliersScreen />}>
+            <Route path=":id" element={<SupplierDetailScreen />} />
+          </Route>
+          <Route path="mas/credenciales" element={<CredentialsScreen />} />
+          <Route path="mas/tareas" element={<TasksScreen />} />
+          <Route path="mas/ajustes" element={<SettingsScreen />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </Suspense>
+  );
+}
+
+function Gate() {
+  const { isLoaded, isSignedIn } = useUser();
+  if (!isLoaded) {
+    return (
+      <div className="fixed inset-0 flex items-center justify-center bg-canvas">
+        <Spinner className="w-7 h-7" />
+      </div>
+    );
+  }
+  return isSignedIn ? <AuthedApp /> : <LoginScreen />;
+}
+
+export default function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <ErrorBoundary>
+          <Gate />
+        </ErrorBoundary>
+      </BrowserRouter>
+      <Toaster position="top-center" richColors closeButton toastOptions={{ style: { fontFamily: 'Montserrat Variable, sans-serif' } }} />
+    </QueryClientProvider>
+  );
+}
