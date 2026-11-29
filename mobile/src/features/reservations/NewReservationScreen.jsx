@@ -12,7 +12,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { ChevronDown, Plus, PlaneTakeoff, Check, AlertTriangle, Pencil, Info } from 'lucide-react';
+import { ChevronDown, Plus, PlaneTakeoff, Check, AlertTriangle, Pencil, Info, RefreshCw } from 'lucide-react';
 import { Screen, Card, List, Row, Field, NumberInput, DateInput, SelectInput, TextArea, Button, SearchBar, Segmented, Sheet, Pill, Spinner, KeyValue, friendlyError } from '@m/components/ui';
 import { ClientPicker, CountryPicker } from '@m/components/Pickers';
 import { useAgent, useMySoldTrips, useMyClients, useMyUserRecord, supabaseAPI } from '@m/data/queries';
@@ -21,6 +21,7 @@ import { useTripMutations } from '@/pages/SoldTripDetail/hooks/useTripMutations'
 import { useServiceDropdownOptions } from '@/hooks/useServiceDropdownOptions';
 import { SERVICE_TYPES, BOOKED_BY, CURRENCIES, TYPE_META, RESERVATION_STATUSES, buildCatalogs, fieldsFor, providerFieldFor } from './serviceSchema';
 import FieldRenderer from './FieldRenderer';
+import { convertToUSD } from '@m/shared/logic/currency';
 import { SERVICE_DEFAULTS, buildServicePayload, buildServiceName, validateService, nightsBetween, findPossibleDuplicate } from '@m/shared/logic/services';
 import { splitFor, agentRatePct } from '@m/shared/logic/commissions';
 import { buildTripPayload, soldTripFromTrip, missingForSold } from '@m/shared/logic/trips';
@@ -409,6 +410,24 @@ function PriceStep({ form, setForm, setField, setBookedBy, errors, provider, rat
   const share = splitFor({ ...form, commission: parseFloat(form.commission) || 0 }, ratePct / 100);
   const pct = total > 0 ? ((parseFloat(form.commission) || 0) / total) * 100 : 0;
   const currency = form.local_currency || 'USD';
+  const [converting, setConverting] = useState(false);
+  const [convertedFrom, setConvertedFrom] = useState(null); // solo para mostrar el tipo de cambio (no se guarda)
+
+  // Mismo cálculo que el botón "Convertir" del CRM (ver shared/logic/currency.js)
+  const convert = async () => {
+    setConverting(true);
+    try {
+      const r = await convertToUSD(form.local_amount, currency);
+      // Mismos campos que guarda el CRM: total_price, quote_exchange_rate, quote_date
+      setForm({ total_price: r.usdAmount, quote_exchange_rate: r.exchangeRate, quote_date: r.quoteDate });
+      setConvertedFrom(currency);
+      toast.success(`${Number(form.local_amount).toLocaleString('en-US')} ${currency} = ${money(r.usdAmount, { decimals: 2 })} USD`);
+    } catch (e) {
+      toast.error(`No se pudo obtener el tipo de cambio automático. Puedes escribir el Precio Total (USD) manualmente. (${e.message})`);
+    } finally {
+      setConverting(false);
+    }
+  };
 
   return (
     <div className="space-y-5">
@@ -422,7 +441,17 @@ function PriceStep({ form, setForm, setField, setBookedBy, errors, provider, rat
           </Field>
         </div>
         {currency !== 'USD' ? (
-          <p className="text-[12px] text-ink-3 flex gap-1.5"><Info className="w-3.5 h-3.5 shrink-0 mt-0.5" /> Escribe el total en USD. La conversión automática (exchangerate-api +1%) está en el CRM; aquí la omitimos para no depender de un servicio externo.</p>
+          <div className="rounded-xl bg-nomad-50 p-3">
+            <Button size="md" block loading={converting} disabled={!(form.local_amount > 0)} onClick={convert}>
+              <RefreshCw className="w-4 h-4" /> Convertir {form.local_amount > 0 ? `${Number(form.local_amount).toLocaleString('en-US')} ${currency}` : ''} a USD
+            </Button>
+            <p className="text-[12px] text-ink-2 mt-2 flex gap-1.5">
+              <Info className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+              {form.quote_exchange_rate && convertedFrom === currency
+                ? `Tipo de cambio: 1 ${currency} = ${Number(form.quote_exchange_rate).toFixed(4)} USD + 1% · ${form.quote_date}`
+                : 'Igual que el CRM: tipo de cambio del día + 1%. También puedes escribir el total en USD a mano.'}
+            </p>
+          </div>
         ) : null}
         <Field label="Precio total (USD)" required error={errors.total_price}>
           <NumberInput prefix="$" value={form.total_price || ''} onChange={(v) => setField('total_price', parseFloat(v) || 0)} error={errors.total_price} className="text-[18px] font-semibold" />
