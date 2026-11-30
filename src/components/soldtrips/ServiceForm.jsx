@@ -363,12 +363,12 @@ export default function ServiceForm({ open, onClose, service, soldTripId, onSave
   useEffect(() => {
     if (service) {
       // When editing, merge the base fields with metadata
-      const appliedYtcFee = service.metadata?.ytc_fee || service.ytc_fee || 0;
       setFormData({
         ...service,
         ...(service.metadata || {}),
-        // El campo muestra el precio base (sin el fee de YTC, que se re-aplica al guardar)
-        total_price: Math.max(0, (service.total_price || service.price || 0) - appliedYtcFee),
+        // Precio guardado completo. El fee de YTC ya no existe: los vuelos viejos que lo
+        // incluían conservan su precio tal cual (no se resta nada al editarlos).
+        total_price: service.total_price || service.price || 0,
         local_currency: service.local_currency || (service.metadata?.local_currency) || 'USD',
         local_amount: service.local_amount || (service.metadata?.local_amount) || 0
       });
@@ -443,10 +443,9 @@ export default function ServiceForm({ open, onClose, service, soldTripId, onSave
     }
   };
 
-  // Fee de YTC: $5 USD por pasajero cuando el vuelo se compra vía YTC
-  const ytcFee = (formData.service_type === 'vuelo' && formData.flight_consolidator === 'ytc')
-    ? (parseInt(formData.passengers) || 0) * 5
-    : 0;
+  // Fee de YTC ($5 USD por pasajero): regla ELIMINADA (ya no se usa). El precio es exactamente
+  // el capturado. Se deja en 0 para que metadata.ytc_fee quede en 0 en los servicios nuevos.
+  const ytcFee = 0;
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -1865,11 +1864,6 @@ export default function ServiceForm({ open, onClose, service, soldTripId, onSave
                       ))}
                     </SelectContent>
                   </Select>
-                  {ytcFee > 0 && (
-                    <p className="text-xs text-blue-600 mt-1">
-                      💡 +${ytcFee.toFixed(2)} fee YTC ({formData.passengers}p × $5) — se suma automáticamente al guardar
-                    </p>
-                  )}
                 </div>
               )}
               {formData.service_type === 'crucero' && (
