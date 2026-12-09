@@ -92,6 +92,12 @@ export const AIRLINES = [
 export const AIRLINE_OPTIONS = AIRLINES.map((a) => ({ value: a, label: a }));
 
 // Líneas de crucero (navieras) — misma lista y valores que Corsario, para que
+// Opciones de IATA (quién reservó el servicio). Base; crece con el catálogo 'iata'.
+export const IATA_OPTIONS = [
+  { value: 'iata_nomad', label: 'Nomad' },
+  { value: 'montecito', label: 'Montecito' },
+];
+
 // al Vender el valor case 1:1. Se combinan con las de admin (categoría 'cruise_line').
 export const CRUISE_LINES = [
   { value: 'royal_caribbean', label: 'Royal Caribbean' }, { value: 'carnival', label: 'Carnival Cruise Line' },

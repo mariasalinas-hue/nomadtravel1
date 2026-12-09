@@ -80,7 +80,7 @@ export default function MetaFields({ type, meta, onSet }) {
 
 // Combobox de catálogo: mezcla la lista base con lo que el admin agregó en el
 // CRM (ServiceDropdownOption), con búsqueda y opción de agregar nuevo.
-function CatalogCombo({ category, base = [], value, valueIsLabel, filterLine = '', onChange }) {
+export function CatalogCombo({ category, base = [], value, valueIsLabel, filterLine = '', onChange }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const { data: dbOptions = [] } = useServiceDropdownByCategory(category);

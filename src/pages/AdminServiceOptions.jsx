@@ -14,7 +14,7 @@ import {
   useDeleteServiceDropdownOption,
   DROPDOWN_CATEGORIES,
 } from '@/hooks/useServiceDropdownOptions';
-import { CRUISE_LINES, CRUISE_SHIP_OPTIONS } from '@/components/quote/serviceFields';
+import { CRUISE_LINES, CRUISE_SHIP_OPTIONS, IATA_OPTIONS } from '@/components/quote/serviceFields';
 
 // Barcos curados agrupados por naviera (value de la línea → [nombres]).
 const BASE_SHIPS_BY_LINE = CRUISE_SHIP_OPTIONS.reduce((acc, s) => {
@@ -22,6 +22,9 @@ const BASE_SHIPS_BY_LINE = CRUISE_SHIP_OPTIONS.reduce((acc, s) => {
   (acc[k] = acc[k] || []).push(s.label);
   return acc;
 }, {});
+
+// Opciones base ("del sistema") por categoría, que se muestran aunque no haya en BD.
+const BASE_OPTIONS = { iata: IATA_OPTIONS };
 
 const SERVICE_TYPE_COLORS = {
   vuelo: 'bg-blue-100 text-blue-700',
@@ -175,7 +178,7 @@ function OptionFormDialog({ open, onClose, initial, onSave, isSaving, cruiseLine
   );
 }
 
-function CategorySection({ categoryKey, meta, options, onAdd, onEdit, onDelete, deletingId }) {
+function CategorySection({ categoryKey, meta, options, base = [], onAdd, onEdit, onDelete, deletingId }) {
   const [expanded, setExpanded] = useState(true);
   const active = options.filter(o => o.is_active);
   const inactive = options.filter(o => !o.is_active);
@@ -212,9 +215,17 @@ function CategorySection({ categoryKey, meta, options, onAdd, onEdit, onDelete, 
 
       {expanded && (
         <div className="border-t border-stone-100 divide-y divide-stone-50">
+          {base.length > 0 && (
+            <div className="px-4 py-3">
+              <p className="text-[11px] text-stone-400 mb-1.5">Del sistema</p>
+              <div className="flex flex-wrap gap-1.5">
+                {base.map(b => <span key={b.value} className="text-xs px-2 py-1 rounded-full bg-stone-100 text-stone-500">{b.label}</span>)}
+              </div>
+            </div>
+          )}
           {options.length === 0 ? (
             <p className="text-sm text-stone-400 text-center py-6">
-              Sin opciones personalizadas en esta categoría
+              {base.length > 0 ? 'Agrega opciones propias con “Agregar”.' : 'Sin opciones personalizadas en esta categoría'}
             </p>
           ) : (
             options.map((opt) => (
@@ -471,6 +482,7 @@ export default function AdminServiceOptions() {
               categoryKey={key}
               meta={meta}
               options={optionsByCategory[key] || []}
+              base={BASE_OPTIONS[key] || []}
               onAdd={handleAdd}
               onEdit={handleEdit}
               onDelete={handleDelete}

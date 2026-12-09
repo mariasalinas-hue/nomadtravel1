@@ -8,6 +8,8 @@ import { Trash2, Copy, Plus, ImageIcon, Loader2, X, Check, Star } from 'lucide-r
 import { money, commissionOf } from '@/lib/quoteEngine';
 import { TYPE_UI } from './ServiceCard';
 import MetaFields from './metaFields';
+import { CatalogCombo } from './metaFields';
+import { IATA_OPTIONS } from '@/components/quote/serviceFields';
 import SupplierCombo, { supplierCategoryFor } from './SupplierCombo';
 
 // Ventana (scrolleable) para llenar un servicio. Incluye opciones (Opción 1/2).
@@ -113,6 +115,12 @@ export default function ServiceEditorModal({
               <Label>Bruto (grupo)</Label>
               <MoneyInput value={service.gross} onCommit={(v) => set({ gross: v })} />
             </div>
+          </div>
+
+          {/* IATA (quién reservó: Nomad / Montecito; crece con el catálogo) */}
+          <div>
+            <Label>IATA</Label>
+            <CatalogCombo category="iata" base={IATA_OPTIONS} value={service.meta?.iata || ''} onChange={(v) => set({ meta: { ...(service.meta || {}), iata: v } })} />
           </div>
 
           {/* Campos ricos por tipo */}
