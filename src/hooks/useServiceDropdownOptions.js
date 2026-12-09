@@ -3,6 +3,7 @@ import { supabaseAPI } from '@/api/supabaseClient';
 
 export const DROPDOWN_CATEGORIES = {
   airline: { label: 'Aerolíneas', serviceType: 'vuelo' },
+  iata: { label: 'IATA', serviceType: 'vuelo' },
   hotel_chain: { label: 'Cadenas Hoteleras', serviceType: 'hotel' },
   hotel_reserved_by: { label: 'Reservado por (Hotel)', serviceType: 'hotel' },
   cruise_line: { label: 'Líneas de Crucero', serviceType: 'crucero' },

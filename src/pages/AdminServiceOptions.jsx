@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Plus, Pencil, Trash2, Loader2, AlertCircle, Settings, Check, X, ChevronDown, ChevronRight } from 'lucide-react';
+import { Plus, Pencil, Trash2, Loader2, AlertCircle, Settings, X, ChevronDown, ChevronRight } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,6 +14,14 @@ import {
   useDeleteServiceDropdownOption,
   DROPDOWN_CATEGORIES,
 } from '@/hooks/useServiceDropdownOptions';
+import { CRUISE_LINES, CRUISE_SHIP_OPTIONS } from '@/components/quote/serviceFields';
+
+// Barcos curados agrupados por naviera (value de la línea → [nombres]).
+const BASE_SHIPS_BY_LINE = CRUISE_SHIP_OPTIONS.reduce((acc, s) => {
+  const k = s.line || '__none__';
+  (acc[k] = acc[k] || []).push(s.label);
+  return acc;
+}, {});
 
 const SERVICE_TYPE_COLORS = {
   vuelo: 'bg-blue-100 text-blue-700',
@@ -23,10 +31,11 @@ const SERVICE_TYPE_COLORS = {
   traslado: 'bg-green-100 text-green-700',
 };
 
-function OptionFormDialog({ open, onClose, initial, onSave, isSaving }) {
+function OptionFormDialog({ open, onClose, initial, onSave, isSaving, cruiseLines = [] }) {
   const [label, setLabel] = useState(initial?.label || '');
   const [value, setValue] = useState(initial?.value || '');
   const [category, setCategory] = useState(initial?.category || 'airline');
+  const [parent, setParent] = useState(initial?.parent || '');
   const [isActive, setIsActive] = useState(initial?.is_active ?? true);
   const isEditing = !!initial?.id;
 
@@ -46,7 +55,9 @@ function OptionFormDialog({ open, onClose, initial, onSave, isSaving }) {
 
   const handleSave = () => {
     if (!label.trim() || !value.trim() || !category) return;
-    onSave({ id: initial?.id, label: label.trim(), value: value.trim(), category, is_active: isActive });
+    const data = { id: initial?.id, label: label.trim(), value: value.trim(), category, is_active: isActive };
+    if (category === 'cruise_ship') data.parent = parent || null;
+    onSave(data);
   };
 
   // Reset on open
@@ -55,6 +66,7 @@ function OptionFormDialog({ open, onClose, initial, onSave, isSaving }) {
       setLabel(initial?.label || '');
       setValue(initial?.value || '');
       setCategory(initial?.category || 'airline');
+      setParent(initial?.parent || '');
       setIsActive(initial?.is_active ?? true);
     }
   }, [open, initial]);
@@ -94,6 +106,23 @@ function OptionFormDialog({ open, onClose, initial, onSave, isSaving }) {
               placeholder="Ej: VivaAerobus"
             />
           </div>
+
+          {category === 'cruise_ship' && (
+            <div className="space-y-2">
+              <Label>Línea de crucero (naviera)</Label>
+              <Select value={parent} onValueChange={setParent}>
+                <SelectTrigger className="rounded-xl">
+                  <SelectValue placeholder="Elegir naviera…" />
+                </SelectTrigger>
+                <SelectContent>
+                  {cruiseLines.map((l) => (
+                    <SelectItem key={l.value} value={l.value}>{l.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-stone-400">El barco solo aparecerá al elegir esta naviera en el cotizador.</p>
+            </div>
+          )}
 
           <div className="space-y-2">
             <Label>
@@ -227,6 +256,68 @@ function CategorySection({ categoryKey, meta, options, onAdd, onEdit, onDelete, 
   );
 }
 
+// Sección especial de Barcos / Cruceros: agrupa por naviera (línea de crucero), con
+// los barcos del sistema (solo lectura) y los agregados en el catálogo (borrables).
+function CruiseShipSection({ meta, dbShips, cruiseLines, onAddShip, onDeleteShip, deletingId }) {
+  const [expanded, setExpanded] = useState(true);
+  const known = new Set(cruiseLines.map(l => l.value));
+  const dbByParent = {};
+  dbShips.forEach(o => { const k = o.parent && known.has(o.parent) ? o.parent : '__none__'; (dbByParent[k] = dbByParent[k] || []).push(o); });
+  const noneDb = dbByParent.__none__ || [];
+
+  const Chip = ({ children, system }) => (
+    <span className={`inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full ${system ? 'bg-stone-100 text-stone-500' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}`}>{children}</span>
+  );
+
+  const LineBlock = ({ label, lineValue, base, db }) => (
+    <div className="px-4 py-3 border-t border-stone-100">
+      <div className="flex items-center justify-between mb-2">
+        <p className="text-sm font-semibold text-stone-800">{label} <span className="text-xs font-normal text-stone-400">· {base.length + db.length} barco{base.length + db.length === 1 ? '' : 's'}</span></p>
+        {lineValue !== '__none__' && (
+          <Button size="sm" onClick={() => onAddShip(lineValue)} className="rounded-lg text-white text-xs h-7 px-2.5" style={{ backgroundColor: '#2E442A' }}>
+            <Plus className="w-3 h-3 mr-1" /> barco
+          </Button>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {base.map(name => <Chip key={name} system>{name}</Chip>)}
+        {db.map(opt => (
+          <Chip key={opt.id}>
+            {opt.label}
+            <button onClick={() => onDeleteShip(opt)} disabled={deletingId === opt.id} className="text-emerald-500 hover:text-red-500">
+              {deletingId === opt.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <X className="w-3 h-3" />}
+            </button>
+          </Chip>
+        ))}
+        {!base.length && !db.length && <span className="text-xs text-stone-300 italic">Sin barcos</span>}
+      </div>
+    </div>
+  );
+
+  const total = cruiseLines.reduce((n, l) => n + (BASE_SHIPS_BY_LINE[l.value]?.length || 0) + (dbByParent[l.value]?.length || 0), 0) + noneDb.length;
+
+  return (
+    <Card className="overflow-hidden border border-stone-200 rounded-xl">
+      <button className="w-full flex items-center gap-3 p-4 hover:bg-stone-50 transition-colors text-left" onClick={() => setExpanded(v => !v)}>
+        <div className="flex-1 flex items-center gap-3">
+          <span className="font-semibold text-stone-900">{meta.label}</span>
+          <Badge className={`text-xs font-medium border-0 ${SERVICE_TYPE_COLORS[meta.serviceType] || 'bg-stone-100 text-stone-600'}`}>{meta.serviceType}</Badge>
+          <span className="text-xs text-stone-500">{total} barcos · por naviera</span>
+        </div>
+        {expanded ? <ChevronDown className="w-4 h-4 text-stone-400" /> : <ChevronRight className="w-4 h-4 text-stone-400" />}
+      </button>
+      {expanded && (
+        <div>
+          {cruiseLines.map(l => (
+            <LineBlock key={l.value} label={l.label} lineValue={l.value} base={BASE_SHIPS_BY_LINE[l.value] || []} db={dbByParent[l.value] || []} />
+          ))}
+          {noneDb.length > 0 && <LineBlock label="Sin naviera asignada" lineValue="__none__" base={[]} db={noneDb} />}
+        </div>
+      )}
+    </Card>
+  );
+}
+
 export default function AdminServiceOptions() {
   const { data: allOptions = [], isLoading, error } = useServiceDropdownOptions();
   const createMutation = useCreateServiceDropdownOption();
@@ -236,6 +327,7 @@ export default function AdminServiceOptions() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingOption, setEditingOption] = useState(null); // null = new, object = edit
   const [defaultCategory, setDefaultCategory] = useState('airline');
+  const [defaultParent, setDefaultParent] = useState('');
   const [deletingId, setDeletingId] = useState(null);
 
   const optionsByCategory = useMemo(() => {
@@ -248,11 +340,20 @@ export default function AdminServiceOptions() {
     return map;
   }, [allOptions]);
 
-  const handleAdd = (category) => {
+  const handleAdd = (category, parent = '') => {
     setEditingOption(null);
     setDefaultCategory(category);
+    setDefaultParent(parent);
     setDialogOpen(true);
   };
+
+  // Navieras del catálogo + base, para el selector de línea del barco.
+  const cruiseLines = useMemo(() => {
+    const map = new Map();
+    CRUISE_LINES.forEach(l => map.set(l.value, { value: l.value, label: l.label }));
+    (optionsByCategory.cruise_line || []).filter(o => o.is_active).forEach(o => map.set(o.value, { value: o.value, label: o.label || o.value }));
+    return [...map.values()];
+  }, [optionsByCategory]);
 
   const handleEdit = (option) => {
     setEditingOption(option);
@@ -354,16 +455,28 @@ export default function AdminServiceOptions() {
       {/* Categories */}
       <div className="space-y-3">
         {Object.entries(DROPDOWN_CATEGORIES).map(([key, meta]) => (
-          <CategorySection
-            key={key}
-            categoryKey={key}
-            meta={meta}
-            options={optionsByCategory[key] || []}
-            onAdd={handleAdd}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
-            deletingId={deletingId}
-          />
+          key === 'cruise_ship' ? (
+            <CruiseShipSection
+              key={key}
+              meta={meta}
+              dbShips={optionsByCategory.cruise_ship || []}
+              cruiseLines={cruiseLines}
+              onAddShip={(line) => handleAdd('cruise_ship', line)}
+              onDeleteShip={handleDelete}
+              deletingId={deletingId}
+            />
+          ) : (
+            <CategorySection
+              key={key}
+              categoryKey={key}
+              meta={meta}
+              options={optionsByCategory[key] || []}
+              onAdd={handleAdd}
+              onEdit={handleEdit}
+              onDelete={handleDelete}
+              deletingId={deletingId}
+            />
+          )
         ))}
       </div>
 
@@ -371,9 +484,10 @@ export default function AdminServiceOptions() {
       <OptionFormDialog
         open={dialogOpen}
         onClose={() => { setDialogOpen(false); setEditingOption(null); }}
-        initial={editingOption ? editingOption : { category: defaultCategory }}
+        initial={editingOption ? editingOption : { category: defaultCategory, parent: defaultParent }}
         onSave={handleSave}
         isSaving={isSaving}
+        cruiseLines={cruiseLines}
       />
     </div>
   );
