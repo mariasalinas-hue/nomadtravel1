@@ -322,6 +322,12 @@ export default function ServiceForm({ open, onClose, service, soldTripId, onSave
     return mergeOptions(RESERVED_BY, custom);
   }, [customOptions]);
 
+  // Agencia (IATA): base (Montecito/Nomad) + lo agregado en Opciones (categoría 'iata').
+  const mergedBookedBy = useMemo(() => {
+    const custom = customOptions.filter(o => o.category === 'iata');
+    return mergeOptions(BOOKED_BY, custom);
+  }, [customOptions]);
+
   const mergedCruiseLines = useMemo(() => {
     const custom = customOptions.filter(o => o.category === 'cruise_line');
     return mergeOptions(CRUISE_LINES, custom);
@@ -1835,7 +1841,7 @@ export default function ServiceForm({ open, onClose, service, soldTripId, onSave
                 >
                   <SelectTrigger className="rounded-xl"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {BOOKED_BY.map(b => <SelectItem key={b.value} value={b.value}>{b.label}</SelectItem>)}
+                    {mergedBookedBy.map(b => <SelectItem key={b.value} value={b.value}>{b.label}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
