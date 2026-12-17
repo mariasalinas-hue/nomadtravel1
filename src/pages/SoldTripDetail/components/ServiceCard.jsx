@@ -7,6 +7,8 @@ import {
 import { SERVICE_ICONS, SERVICE_COLORS } from '../constants/serviceConstants';
 import { getServiceDetails, calculateExchangeAlert } from '../utils/serviceUtils';
 import { getSupplierOutstanding } from '@/components/utils/serviceCost';
+import { useServiceDropdownByCategory } from '@/hooks/useServiceDropdownOptions';
+import { IATA_OPTIONS } from '@/components/quote/serviceFields';
 
 const RESERVATION_STATUS = {
   reservado: { label: 'Reservado',            bg: '#FEF3C7', color: '#92400E' },
@@ -54,6 +56,12 @@ export default function ServiceCard({
     || service.train_provider;
   const providerLabel = resolveProvider(providerRaw);
 
+  // Agencia (IATA): leer de metadata también y mostrar su etiqueta real (incluye las
+  // del catálogo, p.ej. Embark), no forzar "IATA Nomad" para cualquier valor.
+  const { data: iataOpts = [] } = useServiceDropdownByCategory('iata');
+  const bookedByVal = service.booked_by || service.metadata?.booked_by || 'montecito';
+  const iataLabel = [...IATA_OPTIONS, ...iataOpts].find(o => String(o.value) === String(bookedByVal))?.label || bookedByVal;
+
   const currentStatus = service.reservation_status || service.metadata?.reservation_status || 'reservado';
   const statusStyle = RESERVATION_STATUS[currentStatus] || RESERVATION_STATUS.reservado;
 
@@ -98,7 +106,7 @@ export default function ServiceCard({
           <div className="flex items-center gap-1.5 flex-wrap">
             <span className="text-xs px-2 py-0.5 rounded-md"
                   style={{ background: '#F5F5F7', color: '#6B6B6F', fontFamily: 'Inter, sans-serif' }}>
-              {service.booked_by === 'montecito' ? 'Montecito' : 'IATA Nomad'}
+              {iataLabel}
             </span>
             {providerLabel && providerLabel !== 'Preferred Partner' && (
               <span className="text-xs px-2 py-0.5 rounded-md"
